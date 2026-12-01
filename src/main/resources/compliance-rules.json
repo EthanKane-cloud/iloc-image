@@ -1,0 +1,60 @@
+{
+  "version": "compliance-v1",
+  "rules": [
+    {
+      "ruleId": "AD_LAW_ABSOLUTE",
+      "category": "广告法绝对化用语",
+      "action": "BLOCK",
+      "terms": ["最好", "最佳", "最优", "最强", "最便宜", "最低价", "全网最低", "史上最", "第一", "排名第一", "顶级", "极品", "国家级", "绝对", "唯一", "独家", "100%有效", "百分百有效"],
+      "regex": "",
+      "reason": "含绝对化/最高级表述，机翻后仍可能违反目标站点广告规则",
+      "suggestion": "运营确认是否删除该文案或改为合规表述；命中期间禁止机翻与自动出图",
+      "basis": "广告法通用绝对化用语（初始清单，范围待法务确认）",
+      "enabled": true
+    },
+    {
+      "ruleId": "FALSE_CLAIM",
+      "category": "虚假宣传/功效承诺",
+      "action": "BLOCK",
+      "terms": ["包治", "根治", "药到病除", "治愈率", "无效退款", "永久有效", "彻底解决", "立竿见影", "三天见效"],
+      "regex": "",
+      "reason": "含功效或治愈承诺，跨语种机翻会放大合规风险",
+      "suggestion": "法务确认后按官方译法处理，或该图不出本地化版本",
+      "basis": "电商通用禁用功效表述（初始清单，范围待法务确认）",
+      "enabled": true
+    },
+    {
+      "ruleId": "RESTRICTED_GOODS",
+      "category": "限售/禁售品类暗示",
+      "action": "BLOCK",
+      "terms": ["处方药", "野生动物制品", "高仿", "A货", "精仿", "走私", "代开发票", "象牙", "犀牛角"],
+      "regex": "",
+      "reason": "疑似限售或禁售商品表述，需先核类目资质",
+      "suggestion": "运营核对类目资质，未取得资质前不出图；必要时下架原图",
+      "basis": "平台禁限售通用词（初始清单，范围待平台规则确认）",
+      "enabled": true
+    },
+    {
+      "ruleId": "PLATFORM_SENSITIVE",
+      "category": "平台敏感营销",
+      "action": "REVIEW",
+      "terms": ["加微信", "私下交易", "站外链接", "刷单", "返现", "好评返现", "加V"],
+      "regex": "",
+      "reason": "疑似诱导站外交易或虚假交易，需运营按站点规则判断",
+      "suggestion": "运营判断是否允许；允许后人工放行，不允许则整图不出本地化版本",
+      "basis": "平台通用规则（初始清单，范围待平台规则确认）",
+      "enabled": true
+    },
+    {
+      "ruleId": "CUSTOM_REGEX_EXAMPLE",
+      "category": "自定义正则示例",
+      "action": "BLOCK",
+      "terms": [],
+      "regex": "全网(?:最低|独家)|第[一1]名",
+      "reason": "演示正则规则：命中即拦截",
+      "suggestion": "按法务意见替换词表后启用；不需要可把 enabled 置 false",
+      "basis": "示例规则",
+      "enabled": false
+    }
+  ]
+}

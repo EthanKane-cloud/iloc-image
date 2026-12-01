@@ -1,0 +1,34 @@
+%% iloc-image · ImageStatus 状态流转图 · 代码: Models.ImageStatus + ImageLocalizationOrchestrator 状态机 · 7 终态: REDRAWN/SKIPPED/UNTOUCHED/BLOCKED/NEEDS_REVIEW/DEGRADED/FAILED
+
+stateDiagram-v2
+    [*] --> INGEST
+
+    INGEST --> VISION: parse 成功
+    INGEST --> FAILED: parse 失败 整包
+
+    VISION --> GATE: layoutJson 合法
+    VISION --> NEEDS_REVIEW: vision failed / JSON 非法
+
+    GATE --> BLOCKED: ① 命中非法文字清单
+    GATE --> SKIPPED: ② containsChinese=false
+    GATE --> UNTOUCHED: ③ 中文压主体/Logo/复杂花纹
+    GATE --> NEEDS_REVIEW: ④ 低置信 + Agent 判定
+    GATE --> TRANSLATE: 通过全部四道检查
+
+    TRANSLATE --> DEGRADED: 翻译失败 或 redrawEnabled=false
+    TRANSLATE --> RENDER: 翻译成功且需要重绘
+
+    RENDER --> NEEDS_REVIEW: UnrenderableBackground / TextOverflow
+    RENDER --> QC: 渲染成功
+
+    QC --> REDRAWN: QC 通过 → PUBLISH
+    QC --> QC: 不合格 + Agent RETRY 且首次
+    QC --> NEEDS_REVIEW: 不合格 + Agent NEEDS_REVIEW 或已重试
+
+    REDRAWN --> [*]: 成品落 ImageStore
+    BLOCKED --> [*]: 原图 URL 返回 + 打标
+    SKIPPED --> [*]: 原图复用
+    UNTOUCHED --> [*]: 原图 URL 原样返回
+    NEEDS_REVIEW --> [*]: 写复核台
+    DEGRADED --> [*]: 只返回译文
+    FAILED --> [*]

@@ -356,31 +356,40 @@ li b{color:var(--ink)}
 ├── config/MockConfig.java                   # mock profile 的同名 ChatModel bean（零密钥验证）
 ├── IlocApplication.java                    # @SpringBootApplication 启动类（headless）
 ├── api/LocalizationTrigger.java             # 触发门面：幂等 / 异步 / 任务状态 / 强制重算
-├── api/LocalizationController.java         # HTTP 触发端点 + demo 验证端点
+├── api/LocalizationController.java         # HTTP 触发端点 + demo + /review/{config,hits,records}
+├── compliance/                             # 非法文字拦截：规则 / 规则集 / 拦截器 + 结构化打标
+├── review/                                 # ReviewSink / DbReviewSink(默认) / ReviewMyBatisConfig / Mapper / DO
 └── demo/   ScriptedChatModel / DemoScenario / DemoFixtures / LocalDiskImageStore
-src/main/resources/application{, -mock, -bailian}.yml   # 双 profile 配置
-demo/run-cases.sh                           # 一键跑四个验证场景
-pom.xml                                     # JDK 21 / Boot 3.5.16 / LangChain4j BOM 1.24.1</pre>
+src/main/resources/application.yml          # ILOC_DB_* 数据源 + mybatis + review.store=db
+src/main/resources/application{-mock,-bailian}.yml     # 双 profile 配置
+src/main/resources/db/review_schema.sql     # MySQL 8.4 DDL（本机已执行，6 张表）
+src/main/resources/mapper/ReviewMapper.xml  # 复核台 SQL（含 SKIP LOCKED / CAS 审批）
+demo/run-cases.sh                           # 一键跑五个验证场景
+pom.xml                                     # JDK 21 / Boot 3.5.16 / LangChain4j 1.24.1 / MyBatis 3.0.4</pre>
     <p class="note">已用 <code>mvn -B -f pom.xml clean package -DskipTests</code> 拉真实 Maven 依赖编译（JDK 21 / release 21 /
       <b>20 个源文件 / 53 个 class</b> / 0 错误 / 0 deprecation 警告），并实际启动跑通四个验证场景。原先的 stub 校验已废弃——
       它掩盖了 LangChain4j 0.3x → 1.x 的 API 差异。生产仍需补 MQ 消费者、OSS 版 <code>ImageStore</code>、
-      DB 任务/结果表与人工复核台、字体文件。触发方式见 §13。</p>
+      主任务/幂等 DB 表、复核台审批写接口与前端、字体文件（复核留痕已默认走 MyBatis + MySQL，
+      本机 DDL 已执行且端到端写入验证通过）。触发方式见 §13。</p>
   </div>
 </section>
 
 <section>
   <h2><span class="num">10</span>待拍板</h2>
   <div class="card">
-    <p class="note">逐条解释、场景与建议方案见 <b>上线决策项说明与建议方案.md</b>；系统命名已拍板「不修改」，统一用 <code>iloc-image</code>。</p>
+    <p class="note"><b>2026-12-01 已拍板 5 项</b>：命名不修改；复杂背景中文不处理、不采购 inpainting；
+      新增非法文字拦截模块 + 打标；保持全量 5 语种（不做地区差异化）；人工复核台走 DB + MyBatis
+      （见 <b>人工复核台设计方案_MyBatis.md</b>）。灰度与回滚仍待与商品系统对齐。
+      逐条解释见 <b>上线决策项说明与建议方案.md</b> §0.1。</p>
     <div class="grid2">
       <ul>
-        <li><b>复杂背景占比</b>：COMPLEX &gt; 15% 才值得采购 inpainting 模型。</li>
-        <li><b>合规文字清单</b>：需法务给范围，目前默认全部拦截。</li>
+        <li><b>复杂背景</b>：已定不采购 inpainting，商品主体 / Logo / 复杂花纹上的中文不处理（<code>UNTOUCHED</code>）。</li>
+        <li><b>非法文字拦截</b>：模块 + 打标已落地；词表范围与官方口径仍待法务确认。</li>
         <li><b>字体版权</b>：Noto 系列 OFL 可商用，确认随镜像分发合规。</li>
-        <li><b>全量 5 语种 vs 按需</b>：按站点投放语种生成，成本直接除以 5。</li>
+        <li><b>语种策略</b>：已定全量 5 语种，翻译中心库全量数据，暂不做地区差异化。</li>
       </ul>
       <ul>
-        <li><b>人工复核台</b>：没有承接方会让 NEEDS_REVIEW 积压，最易烂尾。</li>
+        <li><b>人工复核台</b>：默认 <b>MyBatis + MySQL</b> 存储已落地，本机 <code>iloc_review</code> 库与 6 张表 DDL 已执行、写入已验证（云端仍需执行 DDL / 注入 <code>ILOC_DB_*</code>）；仍缺承接团队、SLA 与审批写接口。</li>
         <li><b>发布灰度</b>：Agent 只写多语言副本，线上切换比例由商品系统控制。</li>
         <li><b>Spring AI 分支</b>：多数版本 Media 只支持输入，图像编辑需独立 HTTP 适配。</li>
         <li><b>质检抽样率 p</b>：全量质检 vs 按图片类型分级的抽样策略。</li>
@@ -513,14 +522,17 @@ curl -s -X POST \
           <code>ILOC_BAILIAN_API_KEY</code>；默认 mock 不需要 Key、不连外网、不连 OSS。</p>
       </div>
     </div>
-    <h3 style="margin:14px 0 8px;font-size:14px">四个场景实测结果（本机真实运行，非推演）</h3>
+    <h3 style="margin:14px 0 8px;font-size:14px">五个场景（2026-12-01 口径更新后）</h3>
     <table style="font-size:12.3px">
       <tr><th>case</th><th>result.status</th><th>图片状态</th><th>模型调用 视觉/翻译/质检/决策</th><th>成品图</th><th>验证点</th></tr>
       <tr><td><code>ok</code></td><td><b>DONE</b></td><td>5× REDRAWN</td><td><b>1 / 4 / 5 / 0</b></td><td>5</td><td>视觉 1 次跨 5 语种共享；zh-TW 走简→繁不调模型</td></tr>
       <tr><td><code>skip</code></td><td>DONE</td><td>1× SKIPPED</td><td><b>1 / 0 / 0 / 0</b></td><td>0</td><td>动作① 判定无中文直接短路，零翻译零重绘</td></tr>
       <tr><td><code>qc_fail</code></td><td>DONE_WITH_WARNINGS</td><td>5× NEEDS_REVIEW</td><td>1 / 4 / 10 / 10</td><td>5</td><td>质检失败 → Agent 决策 RETRY → 二次仍失败转人工</td></tr>
-      <tr><td><code>complex</code></td><td>DONE_WITH_WARNINGS</td><td>1× NEEDS_REVIEW</td><td>1 / 0 / 0 / 0</td><td>0</td><td>GATE 在翻译前拦截合规文字</td></tr>
+      <tr><td><code>complex</code></td><td>DONE</td><td>1× UNTOUCHED</td><td>1 / 0 / 0 / 0</td><td>0</td><td>压在商品主体/复杂花纹上的中文不处理，原图复用</td></tr>
+      <tr><td><code>illegal</code></td><td>DONE_WITH_WARNINGS</td><td>1× BLOCKED</td><td>1 / 0 / 0 / 0</td><td>0</td><td>命中非法文字清单 → 翻译前拦截 + 结构化打标</td></tr>
     </table>
+    <p class="note">口径变更见 <b>上线决策项说明与建议方案.md</b> §0.1；复核台 DB 方案见
+      <b>人工复核台设计方案_MyBatis.md</b>。</p>
     <p class="note"><b>肉眼验收</b>：原图两处中文「限时直降 / 包邮」被完整擦除，
       <code>en</code> = <i>Limited Time Deal / Free Shipping</i>、<code>ru</code> = <i>Скидка сегодня / Бесплатная доставка</i>、
       <code>zh-TW</code> = <i>限時直降 / 免運</i>；无残留笔画、无溢出、无豆腐块，右侧商品主体未改。

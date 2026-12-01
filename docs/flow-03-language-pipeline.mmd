@@ -1,0 +1,47 @@
+%% iloc-image · 单语种链路（TRANSLATE→RENDER→QC→PUBLISH）· 代码: ImageLocalizationOrchestrator.processLang + render/ImageRedrawService · 幂等键含全部版本号
+
+flowchart TD
+    IN[processLang 入口] --> IDEM["幂等键<br/>sha256 : lang : Prompts.VERSION :<br/>RENDER_VERSION : glossary-v1 : compliance.version"]
+    IDEM --> IC{results 缓存命中?}
+    IC -- 是 --> CACHED[返回缓存 RenderedImage]
+    IC -- 否 --> TR["TRANSLATE<br/>tools.translateLayout<br/>retry 3次 + modelSlots=16"]
+
+    TR --> TRC{lang == zh-TW?}
+    TRC -- 是 --> TRTW["本地简繁映射 OpenCC4j<br/>不调翻译模型"]
+    TRC -- 否 --> TRM["client.text Prompts.translate<br/>解析 Translated JSON<br/>品牌词校验 Acme 必须保留"]
+    TRTW --> TROK[Translation JSON]
+    TRM --> TROK
+    TR -.->|重试3次失败| TRF[DEGRADED translate failed]
+
+    TROK --> RE{redrawEnabled?}
+    RE -- false --> RED["DEGRADED TRANSLATE_ONLY<br/>只出译文 JSON 不出新图"]
+    RE -- true --> RD["RENDER tools.redrawImage<br/>ImageRedrawService.render"]
+
+    RD --> RD1["boxes 按 y 排序<br/>每框 toPixels PADDING=3"]
+    RD1 --> RD2{bgType?}
+    RD2 -- SOLID --> RDS[外环 3px 中位数填充]
+    RD2 -- GRADIENT --> RDG[上下边缘逐列线性插值]
+    RD2 -- TEXTURE 或 COMPLEX --> RDE[UnrenderableBackgroundException]
+    RDS --> RD3["fitText 二分搜索字号<br/>范围 0.5x ~ 1.0x<br/>OVERFLOW_TOLERANCE=1.08"]
+    RDG --> RD3
+    RD3 --> RD3a{最小字号仍放不下?}
+    RD3a -- 是 --> RDO[TextOverflowException]
+    RD3a -- 否 --> RD4["wrap 断行<br/>en/ru 按词 · ja/ko/zh-TW 按字符"]
+    RD4 --> RD5["drawText 贴字<br/>align + 描边 + contrastBoost 衬底"]
+    RD5 --> RD6["encode<br/>jpg 先合成白底 · png 直写"]
+    RD6 --> RD7["store.publish<br/>objectKey = iloc/imageId/sha12/lang_v3.png"]
+
+    RDE --> NR2["NEEDS_REVIEW<br/>recordReview OPS"]
+    RDO --> NR2
+
+    RD7 --> QC1["QC 循环 最多2次<br/>tools.qcImage"]
+    QC1 --> QC2["store.fetch 取新图 → toModelImage<br/>client.qc → QcResult"]
+    QC2 --> QC3{"score ≥ 0.8 且<br/>!residualChinese 且<br/>!overflow 且 !occlusion?"}
+    QC3 -- 是 --> PUB["PUBLISH<br/>log.info<br/>生产写多语言图片表 / 回调 / 审计"]
+    QC3 -- 否 --> QCD["agent.decide QC"]
+    QCD --> QCDr{decision?}
+    QCDr -- RETRY 且首次 --> QC1
+    QCDr -- NEEDS_REVIEW 或已重试 --> NR2
+
+    PUB --> CACHEW["results.put idem,result<br/>写幂等缓存"]
+    CACHEW --> DONE[RenderedImage status=REDRAWN]

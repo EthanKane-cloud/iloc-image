@@ -1,12 +1,16 @@
 package com.acme.iloc.api;
 
+import com.acme.iloc.compliance.ComplianceInterceptor;
 import com.acme.iloc.demo.DemoFixtures;
 import com.acme.iloc.demo.DemoScenario;
 import com.acme.iloc.demo.LocalDiskImageStore;
 import com.acme.iloc.demo.ScriptedChatModel;
+import com.acme.iloc.model.Models.ComplianceHit;
 import com.acme.iloc.model.Models.Lang;
 import com.acme.iloc.model.Models.PipelineResult;
+import com.acme.iloc.review.ReviewSink;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -31,13 +35,23 @@ public class LocalizationController {
     private final LocalizationTrigger trigger;
     private final ObjectProvider<ScriptedChatModel> mockModel;
     private final ObjectProvider<LocalDiskImageStore> diskStore;
+    private final ComplianceInterceptor compliance;
+    private final ReviewSink reviewSink;
+    /** 只用于 /review/config 自检展示，去掉查询串，绝不返回账号密码。 */
+    private final String dbTarget;
 
     public LocalizationController(LocalizationTrigger trigger,
                                    ObjectProvider<ScriptedChatModel> mockModel,
-                                   ObjectProvider<LocalDiskImageStore> diskStore) {
+                                   ObjectProvider<LocalDiskImageStore> diskStore,
+                                   ComplianceInterceptor compliance,
+                                   ReviewSink reviewSink,
+                                   @Value("${spring.datasource.url:}") String dbUrl) {
         this.trigger = trigger;
         this.mockModel = mockModel;
         this.diskStore = diskStore;
+        this.compliance = compliance;
+        this.reviewSink = reviewSink;
+        this.dbTarget = dbUrl == null || dbUrl.isBlank() ? "n/a" : dbUrl.split("\\?")[0];
     }
 
     public record DemoResult(String scenario, List<String> langs, PipelineResult result,
@@ -117,6 +131,53 @@ public class LocalizationController {
         return Arrays.stream(DemoScenario.values())
                 .map(s -> new ScenarioDesc(s.name().toLowerCase(Locale.ROOT), s.expect, s.verify))
                 .toList();
+    }
+
+    /** 运营查看非法文字打标：默认由 DbReviewSink 从 iloc_compliance_hit 查询。 */
+    @GetMapping("/review/hits")
+    public ResponseEntity<?> reviewHits(@RequestParam(defaultValue = "200") int limit) {
+        try {
+            List<ComplianceHit> hits = reviewSink.list(limit).stream()
+                    .flatMap(r -> r.complianceHits().stream()).toList();
+            return ResponseEntity.ok(Map.of(
+                    "store", reviewSink.storeType(),
+                    "count", hits.size(),
+                    "hits", hits));
+        } catch (Exception e) {
+            return reviewDbUnavailable(e);
+        }
+    }
+
+    /** 复核记录（含 BLOCKED / UNTOUCHED / NEEDS_REVIEW 留痕），默认读 MySQL。 */
+    @GetMapping("/review/records")
+    public ResponseEntity<?> reviewRecords(@RequestParam(defaultValue = "100") int limit) {
+        try {
+            return ResponseEntity.ok(Map.of(
+                    "store", reviewSink.storeType(),
+                    "records", reviewSink.list(limit)));
+        } catch (Exception e) {
+            return reviewDbUnavailable(e);
+        }
+    }
+
+    /** DB 不可达时显式 503，不返回空数组让运营误以为「没有待复核任务」。 */
+    private ResponseEntity<?> reviewDbUnavailable(Exception e) {
+        return ResponseEntity.status(503).body(Map.of(
+                "store", reviewSink.storeType(),
+                "error", "review DB unavailable: " + e.getMessage(),
+                "hint", "检查 ILOC_DB_* 环境变量、MySQL 连通性，以及 db/review_schema.sql 是否已执行"));
+    }
+
+    /** 启动自检：规则版本、规则条数、生效开关、复核存储类型、DB 目标（不含凭据）。 */
+    @GetMapping("/review/config")
+    public Map<String, Object> reviewConfig() {
+        return Map.of(
+                "complianceEnabled", compliance.isEnabled(),
+                "rulesVersion", compliance.version(),
+                "rules", compliance.ruleCount(),
+                "useModelFlag", compliance.isUseModelFlag(),
+                "reviewStore", reviewSink.storeType(),
+                "dbTarget", dbTarget);
     }
 
     private static List<Lang> parseLangs(String s) {

@@ -4,6 +4,9 @@
 > 工程根目录：`/Users/ethankane/workspace/iloc-image` ｜ JDK 21 / Spring Boot 3.5.16 / LangChain4j 1.24.1
 > **怎么把服务跑起来 / 停掉 / 排障**：`工程启动步骤.md`；本文只讲触发方式与验证案例。
 > **`/tasks` 的完整请求/响应数据结构、可执行 case、百炼 API Key 获取与配置**：`接口验证Case与百炼API-Key手册.md`。
+> **2026-12-01 口径变更**：复杂背景中文「不处理」（`UNTOUCHED`）、新增非法文字拦截（`BLOCKED` + 打标）、
+> 场景从 4 个增加到 5 个；**复核台存储已默认切 MyBatis + MySQL**（`reviewStore=db`），
+> 连接/DDL 执行与自检见 `人工复核台设计方案_MyBatis.md` §6；未建表时 `/review/*` 查询返回 503。
 
 ---
 
@@ -173,26 +176,32 @@ java -jar target/iloc-image-0.1.0-SNAPSHOT.jar --spring.profiles.active=bailian 
 
 原图留档在 `out/case-ok-*/source/demo_main.png`，成品在同级 `iloc/demo_main/<sha12>/{lang}_v3.png`。
 
-### 4.2 一键跑四个场景
+### 4.2 一键跑五个场景
 
 ```bash
 ./demo/run-cases.sh
-# 结果 JSON 存到 /tmp/iloc-cases/{ok,skip,qc_fail,complex}.json
+# 结果 JSON 存到 /tmp/iloc-cases/{ok,skip,qc_fail,complex,illegal}.json
 # 单场景：
 curl -s -X POST 'http://127.0.0.1:18080/api/v1/localization/demo?case=ok' | jq .
+# 非法文字打标：
+curl -s -X POST 'http://127.0.0.1:18080/api/v1/localization/demo?case=illegal' \
+  | jq '.result.status, .result.complianceHits'
 ```
 
-> `case` 参数值：`ok` / `skip` / `qc_fail` / `complex`。
+> `case` 参数值：`ok` / `skip` / `qc_fail` / `complex` / `illegal`。
 > 每个案例独立目录，互不覆盖；切换场景前会自动清两级幂等缓存，不会命中上次结果。
+> **2026-12-01 口径**：`complex` = 复杂背景不处理（`UNTOUCHED`）；
+> `illegal` = 非法文字拦截（`BLOCKED` + 结构化打标）。
 
-### 4.3 实测结果（本机真实运行，非推演）
+### 4.3 场景结果（`ok/skip/qc_fail` 为 2026-11-30 本机实测；`complex/illegal` 为 2026-12-01 口径 + 单测验证，未实跑）
 
 | 场景 | `result.status` | 图片状态 | 模型调用 视觉/翻译/质检/决策 | 成品图 | 验证点 |
 |---|---|---|---|---|---|
 | `ok` | `DONE` | 5×`REDRAWN` | **1 / 4 / 5 / 0** | 5 | 主链路全通；视觉只调 1 次跨 5 语种共享；`zh-TW` 走简→繁不调翻译模型（所以是 4 次不是 5 次） |
 | `skip` | `DONE` | 1×`SKIPPED` | **1 / 0 / 0 / 0** | 0 | 动作① 判定无中文直接短路，零翻译零重绘，省钱主路径 |
 | `qc_fail` | `DONE_WITH_WARNINGS` | 5×`NEEDS_REVIEW` | **1 / 4 / 10 / 10** | 5 | 质检失败 → `@AiService` 决策器首次 `RETRY`、二次 `NEEDS_REVIEW`；成品图已生成但被拦下，不发布 |
-| `complex` | `DONE_WITH_WARNINGS` | 1×`NEEDS_REVIEW` | **1 / 0 / 0 / 0** | 0 | 版面含合规文字 → GATE 在翻译前强制拦截转人工 |
+| `complex` | `DONE` | 1×`UNTOUCHED` | **1 / 0 / 0 / 0** | 0 | 中文压在商品主体/复杂花纹 → 按 2026-12-01 拍板**不处理**：不擦除、不翻译、不转人工，原图 URL 原样返回 |
+| `illegal` | `DONE_WITH_WARNINGS` | 1×`BLOCKED` | **1 / 0 / 0 / 0** | 0 | 命中非法文字清单 → 翻译前整图拦截，`result.complianceHits` 非空，打标交运营判断 |
 
 **肉眼验收**（`ViewImage` 实看）：
 - `en`：`Limited Time Deal` / `Free Shipping`，中文擦除干净、无残留笔画、无溢出，右侧商品主体未动。
@@ -212,7 +221,11 @@ curl -s -X POST 'http://127.0.0.1:18080/api/v1/localization/demo?case=ok' | jq .
 - [ ] 5 张 PNG 落盘，打开后中文消失、译文完整、商品主体未被改
 - [ ] `skip`：`textCalls=0`、`qcCalls=0`、`outputFiles=[]`
 - [ ] `qc_fail`：`decisionCalls=2×语种数`，所有图 `NEEDS_REVIEW`，`warnings` 含 `QC failed`
-- [ ] `complex`：`textCalls=0`、`outputFiles=[]`，`NEEDS_REVIEW`
+- [ ] `complex`：`DONE`、`textCalls=0`、`outputFiles=[]`、`images[0].status=UNTOUCHED`，`url` 为原图 URL
+- [ ] `illegal`：`BLOCKED`、`textCalls=0`、`outputFiles=[]`，`complianceHits` 非空且含 `ruleId`/`matchedTerm`/`suggestion`
+- [ ] `GET /review/config` 返回 `rulesVersion=compliance-v1`、`reviewStore=db`、`dbTarget=jdbc:mysql://...`
+- [ ] 已执行 `db/review_schema.sql` 且给了 `ILOC_DB_*`：`GET /review/records` / `/review/hits` 能查到上一条留痕与打标；MySQL 里 `iloc_review_task.status=PENDING`、`queue=LEGAL`
+- [ ] 本机 DDL 已执行、DB 可用时 `/review/records` 返回 **200**；停库模拟故障时应返回 **503** 且日志有 `review sink failed`，主链路出图结果不受影响
 - [ ] 重复 POST 同一 `dedupKey` 返回同一 `taskId`，不产生第二次模型调用
 - [ ] `redraw=false` 时返回 `DEGRADED` + 译文 JSON，不出图
 
@@ -248,9 +261,11 @@ curl -s -X POST 'http://127.0.0.1:18080/api/v1/localization/demo?case=ok' | jq .
 - 真实 RPM/TPM 与两级信号量的匹配、费用模型
 - 字体版权与镜像内字体分发（当前 `resolveFont` 找不到 Noto 时 fallback `SansSerif`，生产镜像必须预装 Noto CJK / Cyrillic / KR / JP）
 
-**上线前仍缺的基础设施**：MQ 消费者、DB 任务/结果表（替掉内存 `tasks`）、OSS/S3 版 `ImageStore`、
-多语言图片回写与回调、人工复核台（`NEEDS_REVIEW` 没人接会积压）、`visloc_*` 指标与告警、
-合规文字清单、灰度开关。
+**上线前仍缺的基础设施**：MQ 消费者、主任务/幂等 DB 表（替掉内存 `tasks` / `dedup`）、OSS/S3 版 `ImageStore`、
+多语言图片回写与回调、复核台审批写接口与前端承接团队/SLA、
+`visloc_*` 指标与告警、非法文字清单范围由法务确认、灰度开关。
+**复核台存储已默认切 MyBatis + MySQL**（依赖/装配/XML/状态映射全部落地），
+上线前只差执行 `db/review_schema.sql` + 注入 `ILOC_DB_*`，见 `人工复核台设计方案_MyBatis.md` §6。
 
 ---
 

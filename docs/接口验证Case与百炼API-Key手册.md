@@ -179,9 +179,12 @@ curl -s http://127.0.0.1:18080/actuator/health     # {"status":"UP"}
       "images": 0,
       "langs": 2,
       "ingestMode": "url",
-      "version": "layout-v4/trans-v2/qc-v1:render-v3",
+      "version": "layout-v4/trans-v3/qc-v1:render-v3",
+      "complianceVersion": "compliance-v1",
+      "complianceHits": 0,
       "note": "实际 token/费用按模型侧埋点补充；短路率越高成本越低"
-    }
+    },
+    "complianceHits": []
   }
 }
 ```
@@ -195,9 +198,20 @@ curl -s http://127.0.0.1:18080/actuator/health     # {"status":"UP"}
 | | `status` | enum | `DONE` / `DONE_WITH_WARNINGS` / `FAILED` / `NEEDS_REVIEW` / `DEGRADED` |
 | | `images` | array | `RenderedImage`，语种级 fan-out 展开；无图时 `[]` |
 | | `warnings` | array\<string\> | 单图失败隔离、模型异常、QC 不过都往这里记 |
-| | `cost` | object | 固定 5 个 key：`images`、`langs`、`ingestMode`（`/tasks` 恒为 `url`，`/demo` 为 `parsed`）、`version`、`note` |
-| `RenderedImage` | `imageId` / `lang` / `objectKey` / `url` / `status` | string | `status`：`SKIPPED` / `REDRAWN` / `NEEDS_REVIEW` / `DEGRADED` / `FAILED` |
+| | `cost` | object | 固定 7 个 key：`images`、`langs`、`ingestMode`（`/tasks` 恒为 `url`，`/demo` 为 `parsed`）、`version`、`note`、`complianceVersion`、`complianceHits`（数量） |
+| | `complianceHits` | array | 2026-12-01 新增，本次任务全部非法文字打标；无命中为 `[]`。字段见下表 |
+| `RenderedImage` | `imageId` / `lang` / `objectKey` / `url` / `status` | string | `status`：`SKIPPED` / `UNTOUCHED` / `BLOCKED` / `REDRAWN` / `NEEDS_REVIEW` / `DEGRADED` / `FAILED` |
 | | `qc` | object | `score`(double)、`residualChinese` / `overflow` / `occlusion`(bool)、`issues`(array\<string\>) |
+| `ComplianceHit` | `imageId` / `boxId` / `text` | string | 命中框与中文原文，运营据此判断 |
+| | `ruleId` / `category` / `matchedTerm` | string | 哪条规则、什么类别、实际命中的词（正则命中为 `REGEX:...`） |
+| | `action` / `reason` / `suggestion` / `basis` | string | `BLOCK`（法务队列）/`REVIEW`（运营队列）、拦截原因、处置建议、规则依据 |
+| | `source` / `rulesVersion` | string | `RULE`（本地清单）/`MODEL`（模型标记，默认关闭）；规则版本 |
+
+> **2026-12-01 新增两个状态**：`UNTOUCHED` = 中文压在商品主体/Logo/复杂花纹上，按拍板**不处理**，
+> `url` 原样是原图、不写 warning、不进复核队列；`BLOCKED` = 命中非法文字清单，禁止翻译/重绘，
+> `url` 也是原图，同时 `complianceHits` 给出打标明细。
+> 运营查打标：`GET /api/v1/localization/review/hits`；查全部留痕：`/review/records`；
+> 查规则版本与开关：`/review/config`。规则文件 `src/main/resources/compliance-rules.json`。
 
 `RenderedImage` 出图时的样子：
 
@@ -364,6 +378,18 @@ curl -sS -X POST "$BASE/demo?case=ok" | jq '.scenario, .result.status, .modelCal
 **预期**：`DONE`、5×`REDRAWN`、模型调用 `visionCalls=1 / textCalls=4 / qcCalls=5 / decisionCalls=0`、5 张 PNG 落在 `out/case-ok-*/`。
 `/demo` 走 `runParsed(...)` 离线入口（`ingestMode="parsed"`），绕过 URL 下载，其余状态机与 `/tasks` 完全同一份代码 —— 这是「本地验链路」和「生产验数据」的分工，不是两套实现。
 
+**两个新口径的对照场景**（2026-12-01）：
+
+```bash
+curl -sS -X POST "$BASE/demo?case=complex" | jq '.result.status, [.result.images[].status]'
+# → DONE + ["UNTOUCHED"]：中文压在复杂背景上，不处理、原图复用
+
+curl -sS -X POST "$BASE/demo?case=illegal" | jq '.result.status, .result.complianceHits'
+# → DONE_WITH_WARNINGS + 打标数组（ruleId / matchedTerm / suggestion / basis 等）
+```
+
+打标也可用 `GET "$BASE/review/hits"` 跨任务查询；规则清单在 `compliance-rules.json`。
+
 ### Case 清单速查
 
 | # | 验什么 | 关键预期 |
@@ -448,7 +474,7 @@ curl -sS -X POST 'http://127.0.0.1:18080/api/v1/localization/tasks/sync?langs=en
 
 - **mock profile**：`status=DONE`、`cost.images=1`、`cost.ingestMode="url"`、每个语种一条 `REDRAWN`；成品落在 `out/default/iloc/im_0/<sha12>/<lang>_v3.png`（`/tasks/sync` 不调 `beginCase()`，所以是 `default` 目录而非 `case-*`，别和 `/demo` 的产物混了）。
   ⚠️ **但版面是 `ScriptedChatModel` 写死的**（`b1=[60,70,430,150]`、`b2=[60,190,430,250]`，对应 fixture 900×600 图上的「限时直降 / 包邮」），跟这张 750×1000 真实图的文字位置毫无关系。链路能跑通、能出 5 张图，但擦除位置和译文内容没有业务意义 —— **验真图必须切 bailian**。
-- **bailian profile**：真调 `qwen3-vl-plus` 分析这张图，结果取决于模型给的中文框与 `erasureSafe` / `compliance` 判定；复杂背景大概率被 GATE 拦成 `NEEDS_REVIEW`，这是设计行为不是 bug。先按 §5 配好 `ILOC_BAILIAN_API_KEY`，并用 `langs=en` 单语种小流量试。
+- **bailian profile**：真调 `qwen3-vl-plus` 分析这张图，结果取决于模型给的中文框与 `erasureSafe` / `bgType` 判定；复杂背景会得到 `UNTOUCHED`（不处理、原图复用），命中非法文字清单则 `BLOCKED` + 打标 —— 都是 2026-12-01 拍板后的设计行为，不是 bug。先按 §5 配好 `ILOC_BAILIAN_API_KEY`，并用 `langs=en` 单语种小流量试。
 - 素材来自第三方站点，注意版权，仅用于本地联调。
 
 ### 3.5 成品落盘与 `url` 为什么不再是模拟 CDN 地址
@@ -562,7 +588,22 @@ java -Djava.awt.headless=true \
 | `iloc.allowed-hosts` | `ILOC_ALLOWED_HOSTS` | `cdn.example.com`（当前工程已改为 `img.shetu66.com`） |
 | `iloc.publish.out-dir` | `ILOC_PUBLISH_OUT_DIR` | `out` |
 | `iloc.publish.local-enabled` | `ILOC_PUBLISH_LOCAL_ENABLED` | `true` |
+| `iloc.compliance.enabled` | `ILOC_COMPLIANCE_ENABLED` | `true` |
+| `iloc.compliance.use-model-flag` | `ILOC_COMPLIANCE_USE_MODEL_FLAG` | `false` |
+| `iloc.compliance.rules-location` | `ILOC_COMPLIANCE_RULES` | `classpath:compliance-rules.json` |
+| `iloc.review.store` | `ILOC_REVIEW_STORE` | **`db`**（2026-12-01 起默认；`memory` 仅本地排障） |
+| `spring.datasource.url` | `ILOC_DB_URL` | 由下列 5 项拼出，完整 URL 优先 |
+| `spring.datasource.username` / `password` | `ILOC_DB_USER` / `ILOC_DB_PASSWORD` | `admin` / **空** |
+| 数据源 host / port / 库名 | `ILOC_DB_HOST` / `ILOC_DB_PORT` / `ILOC_DB_NAME` | `127.0.0.1` / `3306` / `iloc_review` |
+| `management.health.db.enabled` | `ILOC_DB_HEALTH_ENABLED` | `false`（DB 挂了不影响 `/actuator/health`） |
 | `spring.profiles.active` | `ILOC_PROFILE` | `mock`（当前工程已改为 `bailian`） |
+
+> 新增 `GET /api/v1/localization/review/{config,hits,records}` 三个只读端点：
+> 分别看「规则版本/条数/开关 + 存储类型 + `dbTarget`」「非法文字打标」「复核留痕」。
+> **默认读 MySQL**：本机 `iloc_review` 库与 6 张表已于 2026-12-01 建好（`admin` 空密码），
+> 未执行 `db/review_schema.sql` 或连不上库时，`/review/hits` 与 `/review/records`
+> 返回 **503 `review DB unavailable`**，而不是空数组；主链路出图不受影响。
+> 完整连接清单、DDL 执行与自检见 `人工复核台设计方案_MyBatis.md` §6。
 
 ### 5.4 切到 bailian 后行为变化
 
@@ -640,9 +681,10 @@ JSON
 
 **验了**：`/tasks` 的请求/响应数据结构、异步状态机 `QUEUED → RUNNING → 终态`、幂等键、单图失败隔离、整包解析失败、SSRF 白名单、参数与错误分支；百炼 Key 的获取路径、地域配套、注入链路与连通性自检命令。
 
-**没验**：真实商品图的中文召回率、bbox 坐标系漂移、`json_object` 非法 JSON 率、`erasureSafe` / `bgType` / `compliance` 与人工标注的一致率、复杂背景重绘、真实 RPM/TPM 与费用。这些必须另做 POC（见 `图片本地化Agent_整合方案_百炼版.md` §11）。
+**没验**：真实商品图的中文召回率、bbox 坐标系漂移、`json_object` 非法 JSON 率、`erasureSafe` / `bgType` / `compliance` 与人工标注的一致率、真实 RPM/TPM 与费用；以及 2026-12-01 新增的非法文字清单误报/漏报率、`UNTOUCHED` 判定与人工标注的一致率。这些必须另做 POC（见 `图片本地化Agent_整合方案_百炼版.md` §11）。新口径的两条分支已由 `GatePolicyTest` 单测覆盖，但本轮**未起服务实跑五个场景**。
 
-**上线前仍缺**：MQ 消费者、DB 任务表（替掉内存 `tasks`）、OSS/S3 版 `ImageStore`、多语言图片回写与回调、人工复核台、指标告警、非法语种的参数校验（现在的 500 应改成 400）。
+**上线前仍缺**：MQ 消费者、主任务/幂等表（替掉内存 `tasks` / `dedup`；复核留痕**已默认切 MyBatis + MySQL，本机 DDL 已执行、写入已验证**）、OSS/S3 版 `ImageStore`、多语言图片回写与回调、复核台写接口与前端承接团队/SLA、指标告警、非法文字清单范围由法务确认、非法语种的参数校验（现在的 500 应改成 400）。
+**复核台 DB 侧只差**：执行 `db/review_schema.sql` + 注入 `ILOC_DB_*`（见 `人工复核台设计方案_MyBatis.md` §6）。
 
 ---
 
@@ -651,7 +693,9 @@ JSON
 | 文档 | 看什么 |
 |---|---|
 | `工程启动步骤.md` | 三种启动方式、profile 配置键、自检、停服、故障排查 |
-| `Agent触发与验证案例.md` | 四种触发方式、四场景实测、验收清单 |
+| `Agent触发与验证案例.md` | 四种触发方式、五个场景与验收清单 |
+| `人工复核台设计方案_MyBatis.md` | **默认 DB + MyBatis** 复核台设计与落地：`ILOC_DB_*` 连接清单、DDL 执行、自检、状态映射、SQL、SLA |
+| `上线决策项说明与建议方案.md` | 6 个决策项逐条解释 + §0.1 拍板结果速查 |
 | `图片本地化Agent_整合方案_百炼版.md` | **唯一编码基线**：契约、状态机、降级、pom 版本明细、POC 门槛 |
 | `阿里百炼对接确认与落地方案.md` | 百炼 × LangChain4j 查证结论、坐标系与 JSON 坑 |
 | `国际商品图片中文本地化Agent_概要设计.md` | 架构说明 |

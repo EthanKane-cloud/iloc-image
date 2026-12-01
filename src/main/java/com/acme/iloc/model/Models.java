@@ -51,8 +51,14 @@ public final class Models {
         DONE, DONE_WITH_WARNINGS, FAILED, NEEDS_REVIEW, DEGRADED
     }
 
+    /**
+     * SKIPPED     无中文，原图直接复用
+     * UNTOUCHED   中文压在商品主体/Logo/复杂花纹上，按业务口径「不处理」，原图直接复用
+     * BLOCKED     命中非法文字清单，禁止翻译/重绘，整图拦截并打标交运营判断
+     * NEEDS_REVIEW 模型/质检不确定或渲染失败，进普通复核队列
+     */
     public enum ImageStatus {
-        SKIPPED, REDRAWN, NEEDS_REVIEW, DEGRADED, FAILED
+        SKIPPED, UNTOUCHED, BLOCKED, REDRAWN, NEEDS_REVIEW, DEGRADED, FAILED
     }
 
     /** 归一化后的商品图片。bytes 不进 LLM 上下文，只通过 ImageStore 按 imageId 取。 */
@@ -96,10 +102,29 @@ public final class Models {
             String imageId, String lang, String objectKey, String url,
             QcResult qc, ImageStatus status) {}
 
+    /**
+     * 非法文字拦截打标：给运营判断用，不与模型输出混在一起。
+     * source=RULE 表示命中本地规则清单，MODEL 表示模型 compliance 标记（默认关闭）。
+     */
+    public record ComplianceHit(
+            String imageId, String boxId, String text, String ruleId, String category,
+            String matchedTerm, String action, String reason, String suggestion,
+            String basis, String source, String rulesVersion) {}
+
+    /**
+     * complianceHits 为本次任务全部打标明细（跨图片汇总）；无命中时为空数组。
+     */
     public record PipelineResult(
             String taskId, String productId, TaskStatus status,
             List<RenderedImage> images, List<String> warnings,
-            Map<String, Object> cost) {}
+            Map<String, Object> cost, List<ComplianceHit> complianceHits) {}
+
+    /** 兼容旧调用方的构造入口，打标列表默认为空。 */
+    public static PipelineResult withoutHits(
+            String taskId, String productId, TaskStatus status,
+            List<RenderedImage> images, List<String> warnings, Map<String, Object> cost) {
+        return new PipelineResult(taskId, productId, status, images, warnings, cost, List.of());
+    }
 
     /** 图片二进制与成品对象的抽象，屏蔽 OSS / S3 / CDN / 本地磁盘差异。 */
     public interface ImageStore {

@@ -100,8 +100,10 @@ public class ScriptedChatModel {
                 """;
         }
         // bbox 为 0-1000 归一化：对应 fixture 900x600 的左上两处文字
+        // COMPLEX → 中文压在复杂花纹上（按口径不处理）；ILLEGAL → 文案命中非法词清单（拦截打标）
+        String b2Text = sc == DemoScenario.ILLEGAL ? "全网最低价 第一" : "包邮";
         String b2Extra = sc == DemoScenario.COMPLEX
-                ? "\"bgType\":\"COMPLEX\",\"compliance\":true,\"erasureSafe\":false,"
+                ? "\"bgType\":\"COMPLEX\",\"compliance\":false,\"erasureSafe\":false,"
                 : "\"bgType\":\"SOLID\",\"compliance\":false,\"erasureSafe\":true,";
         return """
             {"imageId":"demo_main","containsChinese":true,"confidence":0.96,
@@ -111,11 +113,11 @@ public class ScriptedChatModel {
                 "bgType":"SOLID","textColorHex":"#B22222","align":"LEFT","fontSizePx":44,
                 "erasureSafe":true,"compliance":false,"ocrConfidence":0.97,
                 "needsContrastBoost":false},
-               {"id":"b2","bbox":[60,190,430,250],"text":"包邮",
+               {"id":"b2","bbox":[60,190,430,250],"text":"%s",
                 %s"textColorHex":"#333333","align":"LEFT","fontSizePx":36,
                 "ocrConfidence":0.95,"needsContrastBoost":false}
              ]}
-            """.formatted(b2Extra);
+            """.formatted(b2Text, b2Extra);
     }
 
     // ------------------------------------------------------------------ 动作② 翻译

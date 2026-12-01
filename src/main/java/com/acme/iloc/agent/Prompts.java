@@ -9,7 +9,7 @@ public final class Prompts {
     private Prompts() {}
 
     /** 改动提示词必须升版本：版本号进幂等键，否则新旧结果会混用。 */
-    public static final String VERSION = "layout-v4/trans-v2/qc-v1";
+    public static final String VERSION = "layout-v4/trans-v3/qc-v1";
 
     public static final String VISION_LAYOUT = """
         你是电商商品图的版面分析器。分析这张商品图片，只输出 JSON，禁止 Markdown 代码块、禁止解释文字。
@@ -76,8 +76,8 @@ public final class Prompts {
             - 品牌名、型号、SKU、认证编号、单位、数字保持原样，不得翻译或改写。
             - 译文要能放进原文字框，尽量短；不要加解释、引号、句号、换行符。
             - 促销语按目标市场习惯意译，不要逐字直译。
-            - 若某个框是合规类文字（compliance=true），译文照常给出但 text 前缀加 [REVIEW]，
-              由下游强制拦截人工审核。
+            - 所有框一律按上述规则翻译，不加 [REVIEW] 之类的标记、不删改、不跳过任何框。
+              非法文字与法定标注由 Java 侧在调用本节点之前拦截，本节点不会收到被拦下的框。
             """.formatted(target, layoutJson, brand, glossary);
     }
 

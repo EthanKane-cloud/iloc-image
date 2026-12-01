@@ -1,0 +1,28 @@
+%% iloc-image · 单图状态机（VISION + GATE 4 分支）· 代码: ImageLocalizationOrchestrator.processImage · GATE 优先级: BLOCKED > SKIPPED > UNTOUCHED > 低置信 > 通过
+
+flowchart TD
+    START[processImage 入口] --> V1["VISION<br/>tools.analyzeLayout<br/>retry 3次 + modelSlots=16"]
+
+    V1 --> VC{layoutCache 命中?}
+    VC -- 是 --> VJ[layoutJson]
+    VC -- 否 --> VP["toModelImage 28对齐 + 限maxPixels<br/>client.vision Prompts.VISION_LAYOUT<br/>BailianLayoutValidator.validate 归一0-1000<br/>写 layoutCache"]
+    VP --> VJ
+    V1 -.->|异常或JSON非法| VR["NEEDS_REVIEW<br/>recordReview OPS"]
+
+    VJ --> G1["GATE① compliance.inspect<br/>纯 Java 规则匹配<br/>全角半角归一 + 词表 + 正则"]
+    G1 --> G1a{命中 hits?}
+    G1a -- 是 --> BLK["BLOCKED<br/>原图 URL 原样返回<br/>recordReview LEGAL 或 OPS<br/>不翻译不重绘零模型费用"]
+    G1a -- 否 --> G2{GATE② containsChinese?}
+
+    G2 -- false --> SKP[SKIPPED 原图复用]
+    G2 -- true --> G3{"GATE③ 任一 box<br/>!erasureSafe 或<br/>bgType=TEXTURE/COMPLEX?"}
+
+    G3 -- 是 --> UNT["UNTOUCHED<br/>业务口径 不处理<br/>recordReview NONE 仅留档"]
+    G3 -- 否 --> G4{"GATE④ confidence 低于 0.85?"}
+
+    G4 -- 是 --> AGT["agent.decide GATE<br/>LLM 边界决策"]
+    AGT --> AGTr{decision?}
+    AGTr -- NEEDS_REVIEW --> NR1["NEEDS_REVIEW<br/>recordReview OPS"]
+    AGTr -- Agent异常 --> NR1
+    AGTr -- RETRY --> FANOUT
+    G4 -- 否 --> FANOUT["语种级 fan-out<br/>对每个 lang 开 processLang"]

@@ -9,6 +9,34 @@ spring:
     serialization:
       indent-output: true
 
+  # ---------------------------------------------------------------------------
+  # 人工复核台 MySQL（MyBatis）。2026-12-01 起默认启用 DB 存储。
+  # 所有连接信息只用环境变量注入，本文件不含任何真实库名/账号/密码。
+  # 最少给 ILOC_DB_NAME + ILOC_DB_PASSWORD；云端再补 ILOC_DB_HOST / ILOC_DB_PORT / ILOC_DB_USER。
+  # 也可以直接给完整 ILOC_DB_URL，优先级最高。
+  # DDL 由 DBA/开发自行执行：src/main/resources/db/review_schema.sql
+  # ---------------------------------------------------------------------------
+  datasource:
+    driver-class-name: ${ILOC_DB_DRIVER:com.mysql.cj.jdbc.Driver}
+    url: ${ILOC_DB_URL:jdbc:mysql://${ILOC_DB_HOST:127.0.0.1}:${ILOC_DB_PORT:3306}/${ILOC_DB_NAME:iloc_review}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&rewriteBatchedStatements=true}
+    username: ${ILOC_DB_USER:admin}
+    password: ${ILOC_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${ILOC_DB_POOL_SIZE:16}
+      # 默认 0：不预热连接。否则 DB 不可达时 Hikari 的连接补充线程会持续重试并刷满日志。
+      minimum-idle: ${ILOC_DB_MIN_IDLE:0}
+      connection-timeout: ${ILOC_DB_CONNECT_TIMEOUT:3000}
+      # DDL 未执行 / DB 暂时不可达时不阻断服务启动，首次真正写库才暴露错误
+      initialization-fail-timeout: -1
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    # 拦截打标里的中文/西里尔/假名/谚文，慢查询与参数一并留日志便于排障
+    default-statement-timeout: 10
+  type-aliases-package: com.acme.iloc.review
+
 server:
   port: ${ILOC_PORT:18080}
 
@@ -24,11 +52,31 @@ iloc:
     out-dir: ${ILOC_PUBLISH_OUT_DIR:out}
     local-enabled: ${ILOC_PUBLISH_LOCAL_ENABLED:true}
 
+  # 非法文字拦截（2026-12-01 拍板）：命中清单即不翻译/不重绘/不自动出图，打标交运营判断。
+  # 规则文件默认在 classpath:compliance-rules.json，可指向外部 file: 路径；改完重启生效，
+  # 并必须同步升文件里的 version（版本号进幂等键，否则旧结果不会重算）。
+  compliance:
+    enabled: ${ILOC_COMPLIANCE_ENABLED:true}
+    use-model-flag: ${ILOC_COMPLIANCE_USE_MODEL_FLAG:false}
+    rules-location: ${ILOC_COMPLIANCE_RULES:classpath:compliance-rules.json}
+
+  # 人工复核台存储：db（默认，MyBatis + MySQL）/ memory（仅本地排障用，进程内 2000 条）。
+  # 切回内存：ILOC_REVIEW_STORE=memory（不需要 DB，也不会写库）。
+  review:
+    store: ${ILOC_REVIEW_STORE:db}
+
 management:
   endpoints:
     web:
       exposure:
         include: health,info
+  # 复核台 MySQL 是「旁路留痕」：DB 挂了主链路仍能出图，不该让存活探针变成 DOWN。
+  # 且默认 DataSourceHealthIndicator 每次 /actuator/health 都会真连库，DB 不可达时
+  # 会阻塞一个 connection-timeout 并打出整段异常堆栈。DB 可用性改由
+  # GET /review/records 的 503 与日志告警暴露。需要就绪探针包含 DB 时设 true。
+  health:
+    db:
+      enabled: ${ILOC_DB_HEALTH_ENABLED:false}
 
 logging:
   level:

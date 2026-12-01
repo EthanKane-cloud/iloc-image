@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.acme.iloc.review.ReviewMapper">
+
+  <!--
+    人工复核台 SQL。2026-12-01 起 MyBatis 为主构建默认依赖，
+    由 application.yml 的 mybatis.mapper-locations / map-underscore-to-camel-case 加载。
+    时间字段统一 BIGINT 毫秒时间戳，Java 侧 System.currentTimeMillis()。
+    status 是复核台工作流状态（PENDING/ARCHIVED/...），原始 ImageStatus 在 reason 前缀里。
+  -->
+
+  <insert id="insertReviewTask" parameterType="com.acme.iloc.review.ReviewRows$ReviewTaskRow">
+    INSERT INTO iloc_review_task
+      (task_id, product_id, image_id, lang, status, stage, reason, queue,
+       risk_level, sla_due_at, original_url, rendered_url, rules_version,
+       version, created_at, updated_at)
+    VALUES
+      (#{taskId}, #{productId}, #{imageId}, #{lang}, #{status}, #{stage}, #{reason}, #{queue},
+       #{riskLevel}, #{slaDueAt}, #{originalUrl}, #{renderedUrl}, #{rulesVersion},
+       #{version}, #{createdAt}, #{createdAt})
+    ON DUPLICATE KEY UPDATE
+      status = VALUES(status), reason = VALUES(reason), queue = VALUES(queue),
+      risk_level = VALUES(risk_level), sla_due_at = VALUES(sla_due_at),
+      rules_version = VALUES(rules_version), rendered_url = VALUES(rendered_url),
+      updated_at = VALUES(created_at),
+      version = version + 1
+  </insert>
+
+  <insert id="insertComplianceHit" parameterType="com.acme.iloc.review.ReviewRows$ComplianceHitRow">
+    INSERT IGNORE INTO iloc_compliance_hit
+      (task_id, image_id, box_id, text, rule_id, category, matched_term, action,
+       reason, suggestion, basis, source, rules_version, created_at)
+    VALUES
+      (#{taskId}, #{imageId}, #{boxId}, #{text}, #{ruleId}, #{category}, #{matchedTerm}, #{action},
+       #{reason}, #{suggestion}, #{basis}, #{source}, #{rulesVersion}, #{createdAt})
+  </insert>
+
+  <select id="selectRecent" parameterType="com.acme.iloc.review.ReviewRows$ReviewQuery"
+          resultType="com.acme.iloc.review.ReviewRows$ReviewTaskRow">
+    SELECT * FROM iloc_review_task
+    <where>
+      <if test="status != null and status != ''">AND status = #{status}</if>
+      <if test="queue != null and queue != ''">AND queue = #{queue}</if>
+      <if test="taskId != null and taskId != ''">AND task_id = #{taskId}</if>
+    </where>
+    ORDER BY created_at DESC
+    LIMIT #{limit}
+  </select>
+
+  <!-- 必须在事务内调用；SKIP LOCKED 让多实例复核 Worker 互不阻塞（MySQL 8.0+） -->
+  <select id="selectPending" parameterType="com.acme.iloc.review.ReviewRows$ReviewQuery"
+          resultType="com.acme.iloc.review.ReviewRows$ReviewTaskRow">
+    SELECT * FROM iloc_review_task
+    WHERE status = 'PENDING'
+    <if test="queue != null and queue != ''">
+      AND queue = #{queue}
+    </if>
+    ORDER BY sla_due_at ASC, created_at ASC
+    LIMIT #{limit}
+    FOR UPDATE SKIP LOCKED
+  </select>
+
+  <select id="selectHitsByTask" parameterType="com.acme.iloc.review.ReviewRows$ReviewQuery"
+          resultType="com.acme.iloc.review.ReviewRows$ComplianceHitRow">
+    SELECT * FROM iloc_compliance_hit
+    WHERE task_id = #{taskId}
+    ORDER BY id ASC
+    LIMIT #{limit}
+  </select>
+
+  <!-- CAS 审批：影响行数 0 = 版本已被他人修改，接口返回 409 让前端刷新 -->
+  <update id="approveWithCas" parameterType="com.acme.iloc.review.ReviewRows$ReviewActionRow">
+    UPDATE iloc_review_task
+    SET status = #{toStatus},
+        version = version + 1,
+        updated_at = #{createdAt},
+        assignee = #{operator}
+    WHERE task_id = #{taskId}
+      AND image_id = #{imageId}
+      AND lang = #{lang}
+      AND status = #{fromStatus}
+      AND version = #{expectedVersion}
+  </update>
+
+  <insert id="insertAction" parameterType="com.acme.iloc.review.ReviewRows$ReviewActionRow">
+    INSERT INTO iloc_review_action
+      (task_id, image_id, lang, action, from_status, to_status, operator,
+       operator_role, comment, payload_json, created_at)
+    VALUES
+      (#{taskId}, #{imageId}, #{lang}, #{toStatus}, #{fromStatus}, #{toStatus}, #{operator},
+       #{role}, #{comment}, NULL, #{createdAt})
+  </insert>
+
+  <select id="countPending" parameterType="com.acme.iloc.review.ReviewRows$ReviewQuery"
+          resultType="int">
+    SELECT COUNT(*) FROM iloc_review_task
+    WHERE status = 'PENDING'
+    <if test="queue != null and queue != ''">
+      AND queue = #{queue}
+    </if>
+  </select>
+
+  <select id="selectOverdue" parameterType="com.acme.iloc.review.ReviewRows$ReviewQuery"
+          resultType="com.acme.iloc.review.ReviewRows$ReviewTaskRow">
+    SELECT * FROM iloc_review_task
+    WHERE status IN ('PENDING', 'CLAIMED')
+      AND created_at &lt; #{before}
+    <if test="queue != null and queue != ''">
+      AND queue = #{queue}
+    </if>
+    ORDER BY created_at ASC
+    LIMIT #{limit}
+  </select>
+
+</mapper>

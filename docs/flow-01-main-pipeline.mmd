@@ -1,0 +1,36 @@
+%% iloc-image · 执行流程主链路（触发→编排→汇总）· 代码: api/ orchestrator/ parse/ · 渲染: mmdc -i flow-01-main-pipeline.mmd -o flow-01-main-pipeline.svg
+
+flowchart LR
+    subgraph Triggers["触发源"]
+        T1["HTTP POST /tasks 异步"]
+        T2["HTTP POST /tasks/sync"]
+        T3["HTTP POST /demo"]
+        T4["MQ 消费者 · 预留"]
+        T5["定时任务 · 预留"]
+    end
+
+    T1 --> CTL[LocalizationController]
+    T2 --> CTL
+    T3 --> CTL
+    T4 -.-> TRG
+    T5 -.-> TRG
+
+    CTL --> TRG["LocalizationTrigger<br/>dedupKey 幂等<br/>triggerPool 异步<br/>TaskView 状态机"]
+
+    TRG --> ORC["Orchestrator.run / runParsed"]
+
+    ORC --> ING["INGEST<br/>ProductPayloadParser<br/>URL 白名单 + 下载 + sha256 去重"]
+    ING -.->|整包失败| FAILED_EARLY["TaskStatus.FAILED<br/>ingest failed"]
+
+    ING --> SRC["store.putSource 每张图"]
+    SRC --> FAN1["图片级 fan-out<br/>Semaphore imageSlots=8"]
+
+    FAN1 --> PIMG["processImage<br/>单图状态机 · 见 flow-02"]
+    PIMG --> FAN2["语种级 fan-out<br/>CompletableFuture"]
+    FAN2 --> PLANG["processLang<br/>单语种链路 · 见 flow-03"]
+
+    PLANG --> AGG["future.join 汇总<br/>TaskStatus 判定"]
+    FAILED_EARLY --> AGG
+    AGG --> RESULT["PipelineResult<br/>images / warnings / cost / complianceHits"]
+    RESULT --> TRG2["Trigger 更新 TaskView 终态"]
+    TRG2 --> RESP["HTTP 202 taskId<br/>GET /tasks/:id 拉结果"]

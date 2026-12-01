@@ -79,7 +79,7 @@ public class LocalizationTrigger {
             } catch (Exception e) {
                 log.error("task {} crashed", taskId, e);
                 r = new PipelineResult(taskId, "?", TaskStatus.FAILED, List.of(),
-                        List.of("trigger crashed: " + e.getMessage()), Map.of());
+                        List.of("trigger crashed: " + e.getMessage()), Map.of(), List.of());
             }
             String st = r.status().name();
             tasks.put(taskId, new TaskView(taskId, key, source, st, now, System.currentTimeMillis(), r));

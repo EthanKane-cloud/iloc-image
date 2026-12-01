@@ -210,9 +210,10 @@ public PipelineResult runParsed(String taskId, ParsedPayload payload, List<Lang>
 
 ### 3.4 提示词契约 `agent/Prompts.java`
 
-- `VERSION = "layout-v4/trans-v2/qc-v1"` —— **版本号进幂等键**。任何提示词改动必须升版本，否则新旧结果混用。
+- `VERSION = "layout-v4/trans-v3/qc-v1"` —— **版本号进幂等键**。任何提示词改动必须升版本，否则新旧结果混用。
+  2026-12-01 由 `trans-v2` 升到 `trans-v3`：取消「合规框译文加 `[REVIEW]` 前缀」，因为非法文字改由 Java 侧前置拦截、模型 `compliance` 标记默认不拦，不再需要（也不能）在译文里留标记。
 - `VISION_LAYOUT` 硬性条款：只输出 JSON（必须含「JSON」字样，否则 `json_object` 报错）；bbox 用 0–1000 归一化、**禁止输出像素坐标**；繁体中文也算中文；`containsChinese=false` 时 `boxes` 必须为空；压在主体/Logo/人脸/复杂纹理上标 `erasureSafe=false` + `bgType=COMPLEX`；成分/警示/执行标准/认证标 `compliance=true`。
-- `translate(layoutJson, lang, brand, glossary)`：boxId 一一对应、不译词原样保留、合规文字译文加 `[REVIEW]` 前缀、不加解释性文字。
+- `translate(layoutJson, lang, brand, glossary)`：boxId 一一对应、不译词原样保留、不加解释性文字；所有框照常翻译，不加 `[REVIEW]` 标记（非法文字/法定标注由 Java 侧前置拦截，本节点收不到被拦的框）。
 - `qc(lang, expected)`：目标为 `zh-TW` 时检查「残留简体字」而非「残留中文」。
 - **不要设 `max_tokens` 截断**（会产出非法 JSON）；用 `max_completion_tokens` 并留足余量。
 
@@ -246,6 +247,8 @@ JDK 设置：`<java.version>21</java.version>` + `maven-compiler-plugin` 显式 
 | `org.springframework.boot:spring-boot-starter-web` | 3.5.16 | parent | Spring 容器、未来 Controller、Jackson 2 | ✅ |
 | `com.fasterxml.jackson.core:jackson-databind` | **2.21.4** | parent BOM | `ObjectMapper` / `JsonNode` | ✅ 显式声明 |
 | `com.github.ben-manes.caffeine:caffeine` | 3.2.4 | parent BOM | 生产 L1/L2 缓存（源码暂用 `ConcurrentHashMap`，接入时启用） | 可选 |
+| `org.mybatis.spring.boot:mybatis-spring-boot-starter` | **3.0.4** | 显式锁版本（主依赖） | 复核台 DB 持久化：`@MapperScan` / `SqlSessionFactory` / 事务 | ✅ |
+| `com.mysql:mysql-connector-j` | 9.7.0 | parent BOM，`scope=runtime` | MySQL 8 驱动 | ✅ |
 | `spring-boot-starter-actuator` | 3.5.16 | parent | 健康检查 + 指标出口 | 可选 |
 | `spring-boot-configuration-processor` | 3.5.16 | parent，`optional=true` | 配置类元数据 | 可选 |
 | `spring-boot-starter-test` | 3.5.16 | parent，`scope=test` | JUnit 5 / Mockito / AssertJ | 测试 |
@@ -260,6 +263,9 @@ JDK 设置：`<java.version>21</java.version>` + `maven-compiler-plugin` 显式 
 | Tomcat Embed | 10.1.55 | Jackson annotations | 2.21 |
 | Logback | 1.5.34 | Micrometer | 1.15.12 |
 | JUnit Jupiter | 5.12.2 | Mockito | 5.17.0 |
+| `mybatis` | 3.5.17 | `mybatis-spring` | 3.0.4 |
+| `HikariCP` | 6.3.3 | `spring-jdbc` | 6.2.19 |
+| `mysql-connector-j` | 9.7.0 | `mybatis-spring-boot-starter` | 3.0.4 |
 | `langchain4j-core` | 1.24.1 | `langchain4j-reactive-streaming` | **1.24.1-beta34**（传递，beta） |
 | `opennlp-tools` | 2.5.12 | `jtokkit` | 1.1.0 |
 
@@ -423,7 +429,7 @@ return layoutCache.computeIfAbsent(imageId + ":" + Prompts.VERSION, k -> {
 | `orchestrator/ImageLocalizationOrchestrator.java` | 状态机 / 并行 / 幂等 / 降级 | ✅ 可编译 |
 | `config/AgentConfig.java` | `AiServices.builder(...).chatModel(...).tools(...)` + 内存 ImageStore | ✅ 可编译 |
 | `config/BailianConfig.java` | **百炼两个 `ChatModel` bean**（兼容模式） | ✅ 可编译 |
-| **`pom.xml`（根目录）** | **JDK 21 / Boot 3.5.16 / LangChain4j 1.24.1 BOM**，见 §3.6 版本明细 | ✅ 真实编译通过 |
+| **`pom.xml`（根目录）** | **JDK 21 / Boot 3.5.16 / LangChain4j 1.24.1 BOM / `mybatis-spring-boot-starter:3.0.4` + `mysql-connector-j`（主依赖）**，见 §3.6 版本明细 | ✅ 真实编译通过 |
 | `IlocApplication.java` | `@SpringBootApplication` 主类，强制 headless | ✅ 可编译 |
 | `api/LocalizationTrigger.java` | **触发门面**：`dedupKey` 幂等 / 异步任务池 / 任务状态 / 强制重算 | ✅ 可编译 |
 | `api/LocalizationController.java` | 异步提交 / 查结果 / 同步 / demo 四类端点 | ✅ 可编译 |
@@ -431,10 +437,14 @@ return layoutCache.computeIfAbsent(imageId + ":" + Prompts.VERSION, k -> {
 | `demo/*.java`（4 个） | 脚本化模型、场景开关、fixture 商品图、磁盘版 `ImageStore` | ✅ 可编译 |
 | `src/main/resources/application*.yml`（3 个） | §3.3 配置键外置，mock / bailian 双 profile | ✅ 已外置 |
 | `工程启动步骤.md`（`docs/` 下） | **三种启动方式 / 配置键 / 启动自检 / 接口速查 / 停止 / 故障排查** | ✅ 已交付 |
-| `demo/run-cases.sh` | 一键跑完 4 个验证场景并打印验收摘要 | ✅ 已实测 |
+| `人工复核台设计方案_MyBatis.md`（`docs/` 下） | 默认 DB + MyBatis 的复核台完整设计与落地说明（`ILOC_DB_*` / DDL / Mapper / API / SLA / 迁移） | ✅ 已交付 |
+| `compliance/`（3 个类）+ `resources/compliance-rules.json` | 非法文字拦截模块、版本化规则清单 | ✅ 已实现 |
+| `review/`（7 个类）+ `resources/db/review_schema.sql` + `resources/mapper/ReviewMapper.xml` | ReviewSink 钩子、`DbReviewSink`（默认）、`ReviewMyBatisConfig`（@MapperScan）、DO、Mapper 接口与 SQL、DDL | ✅ **默认 DB 存储已落地**；上线前只需执行 DDL + 给 `ILOC_DB_*` |
+| `src/main/resources/application.yml` | `spring.datasource.*` 全量 `ILOC_DB_*` 外置、`mybatis.mapper-locations`、`iloc.review.store=db` | ✅ 已配置 |
+| `demo/run-cases.sh` | 一键跑完 5 个验证场景并打印验收摘要 | ✅ 脚本已更新（本轮未起服务实跑） |
 | MQ 消费者 | `@RabbitListener` / `@KafkaListener` 调 `trigger.submit(msgId, ...)` | ➕ 需按基础设施补 |
 | OSS / S3 版 `ImageStore` | 替换内存 / 磁盘占位实现 | ➕ 需按基础设施补 |
-| DB 状态表 / 死信 / 人工复核台 / 结果回调 | 替换内存 `tasks` 表，承接 `NEEDS_REVIEW` | ➕ 需补 |
+| 主任务/幂等表、死信、复核台写接口、结果回调 | 替换内存 `tasks` / `dedup`，承接 `NEEDS_REVIEW`；**复核留痕已走 DB 且本机 DDL 已执行** | ➕ 需补（表已建好） |
 | 真实字体文件 | Noto CJK / Cyrillic / KR / JP 随镜像 | ➕ 需补 |
 
 > `mvn -B -f pom.xml clean package -DskipTests` 真实依赖编译通过（JDK 21 / release 21 / **20 个源文件 / 53 个 class / 0 错误**），
@@ -504,18 +514,18 @@ return layoutCache.computeIfAbsent(imageId + ":" + Prompts.VERSION, k -> {
 
 ## 13. 待拍板（不阻塞编码，阻塞上线）
 
-> **逐条解释、场景说明与建议方案**：`上线决策项说明与建议方案.md` —— 每项都写清了
-> 「指什么 / 当前代码落在哪 / 有哪些选项 / 建议结论 / 需要谁给什么输入」。
-> **第 1 项已拍板，其余 5 项待决。**
+> **逐条解释、场景说明与建议方案**：`上线决策项说明与建议方案.md`。
+> **2026-12-01 拍板**：1/2/3/4/5 已定并已落地或确认不改；第 6 项仍待与商品系统对齐。
+> 拍板结论速查见说明文档 §0.1；复核台完整设计见 `人工复核台设计方案_MyBatis.md`。
 
 | # | 决策项 | 状态 | 详见 |
 |---|---|---|---|
 | 1 | 系统命名是否采纳 Visloc（影响包名/前缀，不影响数据契约） | ✅ **已拍板：不修改**，锁定 `iloc-image` / `com.acme.iloc` / `iloc.*` | 说明文档 §1 |
-| 2 | 复杂背景占比 >15% 时是否采购 inpainting 模型 | 待决（建议先不采购，用灰度数据说话） | 说明文档 §2 |
-| 3 | 合规文字清单（法务给） | 待决（**P0 前硬门槛**） | 说明文档 §3 |
-| 4 | 全量 5 语种 vs 按站点投放语种按需生成 | 待决（建议按需，`langs` 由商品系统传） | 说明文档 §4 |
-| 5 | 人工复核台承接方 | 待决（**上线硬门槛**，当前 `NEEDS_REVIEW` 无承接） | 说明文档 §5 |
-| 6 | 线上灰度比例与回滚口径 | 待决（建议 1%→5%→20%→50%→100% + 双通道回滚） | 说明文档 §6 |
+| 2 | 复杂背景占比 >15% 时是否采购 inpainting 模型 | ✅ **已拍板：不采购；复杂背景中文不处理** → `ImageStatus.UNTOUCHED`，GATE 第 ③ 支 | 说明文档 §2 |
+| 3 | 合规文字清单（法务给） | ✅ **已拍板：口径改为非法文字拦截** → `compliance/` 模块 + `compliance-rules.json` + 结构化打标 | 说明文档 §3 |
+| 4 | 全量 5 语种 vs 按站点投放语种按需生成 | ✅ **已拍板：全量 5 语种**，翻译中心库全量数据，暂不做地区差异化；代码不改 | 说明文档 §4 |
+| 5 | 人工复核台承接方 | ✅ **已拍板：DB 优先 + MyBatis**；**2026-12-01 存储已默认切 DB**（主依赖 / @MapperScan / 状态映射 / 503 隔离全部落地），**本机 DDL 已执行、端到端写入已验证**（云端仍需执行 DDL + `ILOC_DB_*`）；承接团队/SLA/权限仍待定 | `人工复核台设计方案_MyBatis.md` §6 |
+| 6 | 线上灰度比例与回滚口径 | 待与商品系统对齐（建议 1%→5%→20%→50%→100% + 双通道回滚） | 说明文档 §6 |
 
 > 「不阻塞编码」是因为骨架已按最保守假设实现：拿不准的一律 `NEEDS_REVIEW`，绝不静默放行；
 > 「阻塞上线」是因为 `NEEDS_REVIEW` 无人承接、自动产物无放行规则，图不敢往线上放。

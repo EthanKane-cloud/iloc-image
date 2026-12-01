@@ -1,0 +1,31 @@
+%% iloc-image · 人工复核台旁路（不阻塞主链路）· 代码: review/ 包 + Orchestrator.recordReview · 默认 db, 排障 memory · sink 失败只 warn, DB 不可达查询端点显式 503
+
+flowchart LR
+    S1[BLOCKED] --> SINK[recordReview → ReviewSink.record]
+    S2[UNTOUCHED] --> SINK
+    S3[NEEDS_REVIEW] --> SINK
+    S4[DEGRADED] --> SINK
+    S5[FAILED] --> SINK
+
+    SINK --> CFG{iloc.review.store}
+    CFG -- db 默认 --> DB["DbReviewSink<br/>@Transactional"]
+    CFG -- memory 排障 --> MEM["InMemoryReviewSink<br/>2000 条环形队列"]
+
+    DB --> T1[MySQL iloc_review_task]
+    DB --> T2[MySQL iloc_compliance_hit]
+    T1 -.->|同事务| T2
+
+    DB -.->|失败只 log.warn| SAFE[主链路继续 不被拖垮]
+
+    subgraph Query["查询端点 LocalizationController"]
+        Q1[GET /review/hits]
+        Q2[GET /review/records]
+        Q3[GET /review/config]
+    end
+
+    T1 --> Q2
+    T2 --> Q1
+    Q1 -.->|DB 不可达| E503["503 显式暴露<br/>不返回空数组骗运营"]
+    Q2 -.->|DB 不可达| E503
+
+    T1 --> WF["workflowStatus 映射<br/>UNTOUCHED/SKIPPED/REDRAWN → ARCHIVED<br/>其余 → PENDING<br/>slaDueAt LEGAL=24h · OPS=48h"]

@@ -19,8 +19,11 @@ public enum DemoScenario {
     QC_FAIL("质检不合格 → Agent 决策 RETRY → 二次仍失败 → NEEDS_REVIEW",
             "warnings 含 'QC failed'；decisionCalls=2×语种数；成品图已生成但被打回人工"),
 
-    COMPLEX("版面含合规文字 → GATE 强制拦截 → NEEDS_REVIEW",
-            "0 张成品图、0 次翻译；result.status=DONE_WITH_WARNINGS");
+    COMPLEX("中文压在商品主体/Logo/复杂花纹 → 按业务口径不处理 → UNTOUCHED",
+            "0 张成品图、0 次翻译、0 次决策；images[0].status=UNTOUCHED，原图 URL 原样返回；result.status=DONE"),
+
+    ILLEGAL("命中非法文字清单 → 翻译前整图拦截 → BLOCKED + 结构化打标",
+            "0 张成品图、0 次翻译；result.complianceHits 非空，含 ruleId/matchedTerm/suggestion；GET /review/hits 可查");
 
     public final String expect;
     public final String verify;

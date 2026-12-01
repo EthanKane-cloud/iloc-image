@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>面试项目介绍 · 国际商品图片中文本地化 Agent</title>
+<style>
+:root{
+  --bg:#f5f7fb; --card:#ffffff; --border:#e4e8f0;
+  --ink:#111827; --ink2:#4b5563; --ink3:#8a93a5;
+  --blue:#2563eb; --blue-bg:#eef4ff;
+  --violet:#7c3aed; --violet-bg:#f5efff;
+  --orange:#ea580c; --orange-bg:#fff2e8;
+  --teal:#0d9488; --teal-bg:#e7f7f5;
+  --green:#059669; --green-bg:#e8f8f1;
+  --red:#dc2626; --red-bg:#fdf0ef;
+  --gray:#64748b; --gray-bg:#f1f4f8;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:38px 22px 90px;background:var(--bg);color:var(--ink);
+  font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6;}
+.wrap{max-width:1180px;margin:0 auto}
+header h1{font-size:30px;letter-spacing:-.6px;margin:0 0 8px;font-weight:750}
+.sub{color:var(--ink2);font-size:14px;margin:0 0 18px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.pill{background:var(--card);border:1px solid var(--border);border-radius:999px;
+  padding:6px 14px;font-size:12.5px;color:var(--ink2)}
+.pill b{color:var(--ink);font-weight:650}
+.hero{background:linear-gradient(100deg,#f8fbff,#f2f6ff);border:1px solid #d8e4fb;
+  border-left:4px solid var(--blue);border-radius:12px;padding:20px 24px;margin-bottom:16px}
+.hero .k{font-size:11px;letter-spacing:1.6px;color:var(--blue);font-weight:700;margin-bottom:8px}
+.hero p{margin:0;font-size:15px;font-weight:600;line-height:1.85}
+.hero .why{margin-top:10px;font-size:13px;color:var(--ink2);font-weight:400}
+.honest{background:var(--orange-bg);border:1px solid #fbd3b8;border-left:4px solid var(--orange);
+  border-radius:10px;padding:12px 18px;margin-bottom:30px;font-size:13.2px;color:#7c3f14}
+.honest b{color:#9a3412}
+section{margin-bottom:30px}
+h2{font-size:18px;margin:0 0 14px;display:flex;align-items:center;gap:10px;font-weight:700}
+.num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;
+  border-radius:7px;background:var(--ink);color:#fff;font-size:12px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px 22px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.mini{padding:16px 18px}
+.mini h3{margin:0 0 8px;font-size:14px;font-weight:700}
+.mini p{margin:0;font-size:12.8px;color:var(--ink2)}
+.mini ul{margin:8px 0 0;padding-left:18px;font-size:12.6px;color:var(--ink2)}
+.mini li{margin-bottom:5px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;background:var(--gray-bg);color:var(--ink2);font-weight:650;
+  padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid #eef1f6;vertical-align:top;color:var(--ink2)}
+tr:last-child td{border-bottom:none}
+td strong{color:var(--ink);font-weight:650}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;
+  background:var(--gray-bg);padding:2px 6px;border-radius:5px;color:#334155}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:650;white-space:nowrap}
+.t-blue{background:var(--blue-bg);color:var(--blue)}
+.t-violet{background:var(--violet-bg);color:var(--violet)}
+.t-orange{background:var(--orange-bg);color:var(--orange)}
+.t-teal{background:var(--teal-bg);color:var(--teal)}
+.t-green{background:var(--green-bg);color:var(--green)}
+.t-red{background:var(--red-bg);color:var(--red)}
+.t-gray{background:var(--gray-bg);color:var(--gray)}
+svg{display:block;width:100%;height:auto}
+.note{font-size:12.5px;color:var(--ink3);margin-top:10px}
+ul{margin:0;padding-left:20px;font-size:13.3px;color:var(--ink2)}
+li{margin-bottom:7px}
+li b{color:var(--ink)}
+.quote{background:var(--violet-bg);border:1px solid #e2d5fb;border-radius:10px;
+  padding:14px 18px;font-size:13.6px;color:#4c2a86;font-weight:600;line-height:1.8}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 18px;text-align:center}
+.stat .n{font-size:26px;font-weight:780;letter-spacing:-.7px;color:var(--blue);line-height:1.2}
+.stat .l{font-size:12px;color:var(--ink3);margin-top:6px}
+.stat.g .n{color:var(--green)} .stat.v .n{color:var(--violet)} .stat.t .n{color:var(--teal)}
+.step{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}
+.step .b{flex:0 0 66px;font-size:11.5px;font-weight:700;color:#fff;background:var(--blue);
+  border-radius:6px;padding:5px 8px;text-align:center}
+.step .b.v{background:var(--violet)} .step .b.t{background:var(--teal)} .step .b.o{background:var(--orange)}
+.step .txt{font-size:13px;color:var(--ink2);padding-top:3px}
+.step .txt b{color:var(--ink)}
+.qa{font-size:12.6px;color:var(--ink2);padding:13px 15px;background:var(--card);
+  border:1px solid var(--border);border-radius:10px}
+.qa b{display:block;color:var(--ink);font-size:13px;margin-bottom:5px}
+.foot{border-top:1px solid var(--border);padding-top:16px;color:var(--ink3);font-size:12px}
+@media(max-width:860px){.grid2,.grid3,.grid4{grid-template-columns:1fr}}
+@media print{
+  body{background:#fff;padding:0 12mm;font-size:11.5px}
+  .wrap{max-width:100%}
+  section{break-inside:avoid;margin-bottom:16px}
+  .card,.mini,.qa,.stat{break-inside:avoid}
+  .hero{background:#f6f9ff}
+  header h1{font-size:22px}
+  .pills{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>面试项目介绍 · 国际商品图片中文本地化 Agent</h1>
+  <p class="sub">站在面试者视角 ｜ 业务 + Agent 双线 ｜ iloc-image ｜ JDK 21 / Spring Boot 3.5.16 / LangChain4j 1.24.1 / 阿里百炼 Qwen3-VL / MyBatis + MySQL 8</p>
+  <div class="pills">
+    <span class="pill"><b>形态</b> 半自主 Agent</span>
+    <span class="pill"><b>骨架</b> Java 状态机</span>
+    <span class="pill"><b>链路</b> 1 次视觉 → N 次翻译 → N 次重绘</span>
+    <span class="pill"><b>语种</b> en / ru / ko / ja / zh-TW</span>
+    <span class="pill"><b>红线</b> 合规前置拦截</span>
+    <span class="pill"><b>状态</b> 工程可运行 · 未上线</span>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="k">30 秒电梯陈述 · 先背下来</div>
+  <p>我做的是一个<b>跨境电商商品图的中文本地化 Agent</b>：国内商品图里的中文文案，要换成英/俄/韩/日/繁中五个语种再出图。<br>
+     我的核心判断是<b>不做端到端吐图的生成式 Agent，也不做自由循环的 ReAct</b>，而是「<b>Java 状态机做骨架，LLM 只在边界节点做决策</b>」——一次多模态版面分析（语言无关、可缓存）→ N 次纯文本翻译 → N 次<b>确定性 Java 重绘</b>。这样成本可控、译文出图前可审、像素结果可复现可回滚。</p>
+  <div class="why">链路里我加了非法文字规则拦截 GATE、bbox 坐标归一化校验、版本号进幂等键、以及落 MySQL 的人工复核台。30 个源文件、22 个测试全绿、5 个零密钥场景实跑、本机 MySQL 6 张表已验证真实写入。<br>
+     <b>三个记忆锚点：半自主 Agent（不是 ReAct）· 三段解耦（不是端到端生成）· 确定性重绘（不是 inpainting）。</b></div>
+</div>
+
+<div class="honest">
+  <b>诚实口径：</b>这是「工程做完 + 本地端到端验证」，<b>不是生产上线</b>。没有线上 QPS、没有效果评测集、没有灰度流量。面试官问到就直接说没有，再讲清还差什么（§9）——分清「工程完成」与「业务上线」本身就是加分项。
+</div>
+
+<section>
+  <h2><span class="num">1</span>业务：我解决什么问题</h2>
+  <div class="grid3">
+    <div class="card mini">
+      <h3><span class="tag t-blue">场景</span> 输入与产出</h3>
+      <p>上游给<b>商品 JSON + 图片 URL 列表</b>；下游要的是<b>每图 × 每语种一张新图</b> + 结果清单 + 质检报告。<b>原图永不覆盖、永不删除</b>，新图新 object key。</p>
+    </div>
+    <div class="card mini">
+      <h3><span class="tag t-orange">痛点</span> 为什么不能靠人</h3>
+      <p>人工修图按「图 × 语种」线性扩张；文案埋在像素里，改一次要重画五张；禁用词 / 成分表被机翻 = 合规事故；出错没有可回滚的中间产物。</p>
+    </div>
+    <div class="card mini">
+      <h3><span class="tag t-teal">动作</span> 需求收敛成两句</h3>
+      <p><b>① 判定是否含中文</b>（VISION + GATE，一次调用同时产出 bbox 与原文）；<b>② 含中文则翻译并生成新图</b>（TRANSLATE + RENDER + QC）。<b>① 的输出就是 ② 的输入</b>，不重复做视觉。</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3 style="margin:0 0 10px;font-size:14px">业务红线 —— 和商品 / 法务 / 运营对齐后的口径，不是技术自嗨</h3>
+    <ul>
+      <li><b>法定标注不能机翻 / 擦除</b>：成分表、执行标准、警示语、生产日期、认证标识。</li>
+      <li><b>广告法绝对化用语、功效承诺、禁限售暗示不能自动出图</b>：机翻会放大跨站点合规风险。</li>
+      <li><b>品牌名 / 型号 / SKU / 认证编号 / 数字单位不译</b>：术语表硬约束，译丢了就拒绝放行。</li>
+      <li><b>文字压在商品主体 / 人脸 / Logo / 复杂花纹上不处理</b>：擦除会毁图，电商图不可接受。</li>
+      <li><b><code>zh-TW</code> 不是翻译</b>：简→繁 + 地区用语（「包邮」→「免運」），质检项改为「是否残留简体字」。</li>
+    </ul>
+    <p class="note">这些口径被做成 <code>GATE</code> 的显式分支和状态枚举（BLOCKED / UNTOUCHED / SKIPPED），而不是散落的 if-else。</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">2</span>Agent 方向：为什么是「半自主」</h2>
+  <div class="grid3" style="margin-bottom:14px">
+    <div class="card mini" style="border-color:#f6c9c7;background:#fffafa">
+      <h3><span class="tag t-red">否掉</span> 端到端多模态生成</h3>
+      <p>5 语种 = 5 次最贵的图像生成；译文埋进像素不可改；生成会改坏 Logo / 模特 / 法定标签；输出不可复现，无法灰度回滚。</p>
+    </div>
+    <div class="card mini" style="border-color:#f6c9c7;background:#fffafa">
+      <h3><span class="tag t-red">否掉</span> 无限 ReAct 自主规划</h3>
+      <p>生产要可预测的顺序、并行度、重试、幂等、限流；翻译与重绘都有计费和副作用，交给模型自由循环可能「一张图重画五次」。</p>
+    </div>
+    <div class="card mini" style="border-color:#f6c9c7;background:#fffafa">
+      <h3><span class="tag t-red">否掉</span> 让模型判合规</h3>
+      <p>合规要 100% 可举证的确定性，「模型说没问题」在法务面前不成立；而且规则判断本来可以不花一分钱。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 14px;font-size:14px">Supervisor 架构：LLM 的权力被刻意收窄</h3>
+    <svg viewBox="0 0 1140 292" role="img" aria-label="Supervisor 状态机与只读工具边界架构图">
+      <defs>
+        <marker id="ar" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+          <path d="M0,0 L9,3.5 L0,7 Z" fill="#94a3b8"/>
+        </marker>
+      </defs>
+      <rect x="8" y="10" width="1124" height="272" rx="12" fill="#f8fafc" stroke="#e4e8f0"/>
+
+      <rect x="30" y="34" width="330" height="104" rx="10" fill="#eef4ff" stroke="#b9d0fb"/>
+      <text x="46" y="58" font-size="13" font-weight="700" fill="#1d4ed8">Supervisor · Java 状态机（不调模型）</text>
+      <text x="46" y="80" font-size="12" fill="#334155">ImageLocalizationOrchestrator</text>
+      <text x="46" y="101" font-size="11.5" fill="#475569">顺序 / 并行度 / 重试 / 幂等 / 限流 / 降级</text>
+      <text x="46" y="121" font-size="11.5" fill="#475569">全部硬编码，不交给 LLM 规划</text>
+
+      <rect x="30" y="158" width="330" height="104" rx="10" fill="#f5efff" stroke="#dcc9fb"/>
+      <text x="46" y="182" font-size="13" font-weight="700" fill="#6d28d9">LocalizationAgent · @AiService</text>
+      <text x="46" y="204" font-size="11.5" fill="#475569">只在边界节点决策：PROCEED / RETRY /</text>
+      <text x="46" y="222" font-size="11.5" fill="#475569">NEEDS_REVIEW / SKIP（四选一）</text>
+      <text x="46" y="242" font-size="11.5" fill="#475569">异常或模型不可用 → fail-closed 转人工</text>
+
+      <rect x="430" y="34" width="316" height="104" rx="10" fill="#e7f7f5" stroke="#b3e5de"/>
+      <text x="446" y="58" font-size="13" font-weight="700" fill="#0f766e">只读工具视图 readOnlyView()</text>
+      <text x="446" y="82" font-size="11.5" fill="#475569">analyzeLayout（读版面，带缓存）</text>
+      <text x="446" y="102" font-size="11.5" fill="#475569">qcImage（读质检结论）</text>
+      <text x="446" y="126" font-size="11.5" fill="#0f766e" font-weight="650">唯一向 LLM 暴露的工具集</text>
+
+      <rect x="430" y="158" width="316" height="104" rx="10" fill="#fff2e8" stroke="#fbcfa9"/>
+      <text x="446" y="182" font-size="13" font-weight="700" fill="#c2410c">副作用工具 · 状态机独占</text>
+      <text x="446" y="205" font-size="11.5" fill="#475569">translateLayout（计费）/ redrawImage（写存储）</text>
+      <text x="446" y="225" font-size="11.5" fill="#475569">参数只有 imageId / JSON 字符串</text>
+      <text x="446" y="245" font-size="11.5" fill="#c2410c" font-weight="650">图片 bytes 走 ImageStore，绝不进上下文</text>
+
+      <rect x="812" y="34" width="296" height="228" rx="10" fill="#f1f4f8" stroke="#d9e0ea"/>
+      <text x="828" y="58" font-size="13" font-weight="700" fill="#334155">三段解耦（成本可控的关键）</text>
+      <rect x="828" y="72" width="264" height="46" rx="7" fill="#eef4ff" stroke="#c7d9fb"/>
+      <text x="842" y="92" font-size="11.5" font-weight="650" fill="#1d4ed8">① 1 次多模态版面分析 / 图</text>
+      <text x="842" y="109" font-size="11" fill="#475569">语言无关，5 语种共享 + 缓存</text>
+      <rect x="828" y="128" width="264" height="46" rx="7" fill="#f5efff" stroke="#dcc9fb"/>
+      <text x="842" y="148" font-size="11.5" font-weight="650" fill="#6d28d9">② N 次纯文本翻译</text>
+      <text x="842" y="165" font-size="11" fill="#475569">便宜模型；zh-TW 走简→繁，0 调用</text>
+      <rect x="828" y="184" width="264" height="60" rx="7" fill="#e7f7f5" stroke="#b3e5de"/>
+      <text x="842" y="204" font-size="11.5" font-weight="650" fill="#0f766e">③ N 次确定性 Java 重绘</text>
+      <text x="842" y="221" font-size="11" fill="#475569">0 次模型调用；只改文字框矩形像素</text>
+      <text x="842" y="237" font-size="11" fill="#475569">可单测 / 可复现 / 可回滚</text>
+
+      <g stroke="#94a3b8" stroke-width="1.6" fill="none" marker-end="url(#ar)">
+        <path d="M360,86 L424,86"/>
+        <path d="M360,210 L424,210"/>
+        <path d="M746,86 L806,110"/>
+        <path d="M746,210 L806,214"/>
+      </g>
+      <text x="366" y="78" font-size="10.5" fill="#64748b">读</text>
+      <text x="366" y="202" font-size="10.5" fill="#64748b">按序调用</text>
+    </svg>
+    <p class="note">四个能讲出深度的点：<b>工具权限分级</b>（读/写拆两个视图）、<b>决策空间收敛</b>（4 枚举 + 解析失败转人工）、<b>不传二进制</b>（bytes 走 ImageStore）、<b>异常不外泄</b>（显式 ToolExecutionErrorHandler，避免路径/SQL 发给模型厂商）。</p>
+  </div>
+  <div class="quote" style="margin-top:14px">「这个项目我做的不是提示词工程，是 <b>Agent 工程化</b>——把不确定性收敛到几个可枚举、可审计、可降级的节点里。」</div>
+</section>
+
+<section>
+  <h2><span class="num">3</span>链路与 GATE：短路率就是成本模型</h2>
+  <div class="card">
+    <svg viewBox="0 0 1140 254" role="img" aria-label="全链路状态机与 GATE 五分支流程图">
+      <defs>
+        <marker id="a2" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+          <path d="M0,0 L9,3.5 L0,7 Z" fill="#94a3b8"/>
+        </marker>
+      </defs>
+      <g font-size="11.5" font-weight="650" text-anchor="middle">
+        <rect x="10" y="20" width="118" height="42" rx="8" fill="#eef4ff" stroke="#b9d0fb"/>
+        <text x="69" y="46" fill="#1d4ed8">INGEST</text>
+        <rect x="152" y="20" width="118" height="42" rx="8" fill="#eef4ff" stroke="#b9d0fb"/>
+        <text x="211" y="46" fill="#1d4ed8">VISION</text>
+        <rect x="294" y="20" width="118" height="42" rx="8" fill="#f5efff" stroke="#dcc9fb"/>
+        <text x="353" y="46" fill="#6d28d9">GATE</text>
+        <rect x="436" y="20" width="140" height="42" rx="8" fill="#f5efff" stroke="#dcc9fb"/>
+        <text x="506" y="46" fill="#6d28d9">TRANSLATE</text>
+        <rect x="600" y="20" width="118" height="42" rx="8" fill="#e7f7f5" stroke="#b3e5de"/>
+        <text x="659" y="46" fill="#0f766e">RENDER</text>
+        <rect x="742" y="20" width="112" height="42" rx="8" fill="#e7f7f5" stroke="#b3e5de"/>
+        <text x="798" y="46" fill="#0f766e">QC ≥ 0.80</text>
+        <rect x="878" y="20" width="118" height="42" rx="8" fill="#e8f8f1" stroke="#b7e6ce"/>
+        <text x="937" y="46" fill="#047857">PUBLISH</text>
+        <rect x="1020" y="20" width="106" height="42" rx="8" fill="#e8f8f1" stroke="#b7e6ce"/>
+        <text x="1073" y="46" fill="#047857">DONE</text>
+      </g>
+      <g stroke="#94a3b8" stroke-width="1.6" fill="none" marker-end="url(#a2)">
+        <path d="M128,41 L147,41"/><path d="M270,41 L289,41"/><path d="M412,41 L431,41"/>
+        <path d="M576,41 L595,41"/><path d="M718,41 L737,41"/><path d="M854,41 L873,41"/>
+        <path d="M996,41 L1015,41"/>
+      </g>
+      <path d="M353,62 L353,84" stroke="#94a3b8" stroke-width="1.6" fill="none" marker-end="url(#a2)"/>
+      <g font-size="11" fill="#475569">
+        <rect x="10" y="92" width="210" height="46" rx="7" fill="#fdf0ef" stroke="#f6c9c7"/>
+        <text x="22" y="111" font-weight="700" fill="#b91c1c">① BLOCKED · 非法文字</text>
+        <text x="22" y="128">不翻译 / 不重绘 / 打标 / LEGAL 队列</text>
+
+        <rect x="230" y="92" width="210" height="46" rx="7" fill="#f1f4f8" stroke="#d9e0ea"/>
+        <text x="242" y="111" font-weight="700" fill="#475569">② SKIPPED · 无中文</text>
+        <text x="242" y="128">原图复用，零翻译零重绘（最大省钱点）</text>
+
+        <rect x="450" y="92" width="210" height="46" rx="7" fill="#fff2e8" stroke="#fbcfa9"/>
+        <text x="462" y="111" font-weight="700" fill="#c2410c">③ UNTOUCHED · 复杂背景</text>
+        <text x="462" y="128">不处理、不转人工，原图复用仅留痕</text>
+
+        <rect x="670" y="92" width="210" height="46" rx="7" fill="#f5efff" stroke="#dcc9fb"/>
+        <text x="682" y="111" font-weight="700" fill="#6d28d9">④ 低置信 &lt; 0.85</text>
+        <text x="682" y="128">Agent 决策 RETRY / NEEDS_REVIEW</text>
+
+        <rect x="890" y="92" width="236" height="46" rx="7" fill="#e8f8f1" stroke="#b7e6ce"/>
+        <text x="902" y="111" font-weight="700" fill="#047857">⑤ 正常 → 语种级 fan-out</text>
+        <text x="902" y="128">5 语种并行，单语种失败互不拖累</text>
+      </g>
+      <rect x="10" y="154" width="1116" height="84" rx="9" fill="#f8fafc" stroke="#e4e8f0"/>
+      <text x="26" y="176" font-size="12" font-weight="700" fill="#334155">任意节点异常 → 重试 3 次（200×2^(i-1) + jitter）→ NEEDS_REVIEW / DEGRADED → ReviewSink（MySQL 复核台）</text>
+      <text x="26" y="198" font-size="11.5" fill="#475569">分支优先级是我特意排的：合规拦截 &gt; 无中文 &gt; 复杂背景 &gt; 低置信 &gt; 正常。命中禁用词是法律口径，必须最早、最便宜、最确定地挡住。</text>
+      <text x="26" y="220" font-size="11.5" fill="#475569">隔离：图片级 8 / 模型级 16 信号量；独立 triggerPool 避免嵌套 join 饥饿；DB 是旁路，写失败只记 warning，查询接口显式 503。</text>
+    </svg>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">4</span>工程难点：问题 → 我的做法 → 为什么</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th style="width:19%">难点</th><th style="width:47%">我的做法</th><th>为什么 / 面试落点</th></tr></thead>
+      <tbody>
+        <tr><td><strong>bbox 坐标系不可信</strong><br><span class="tag t-red">真坑</span></td>
+          <td>百炼 Qwen3-VL 文档说 0–1000，实测可能给像素或「内部缩放后」坐标。调用前 <code>fitInputSize()</code> 等比缩到 ≤1024×1024 并 <b>按 28 像素对齐</b>（Qwen-VL patch 单位）；拿到结果 <code>AUTO</code> 判系、强制归一到 0–1000，再校验范围 / 几何 / 自洽（无中文却给框就清空）/ 极小框幻觉；不合格直接抛异常。</td>
+          <td>模型看规整图，渲染用原图，<b>归一化坐标是尺度无关的唯一契约</b>；渲染前 <code>toPixels(原图w, 原图h)</code> 还原。非法坐标绝不带病进重绘。</td></tr>
+        <tr><td><strong>结构化输出</strong></td>
+          <td>提示词写死 schema + 禁止代码块 → <code>stripCodeFence()</code> 兜底 → Jackson + 业务校验；<code>json_object</code>、不开 <code>enable_thinking</code>、不设 <code>max_tokens</code> 截断、base-url 可配置、模型锁快照版本。</td>
+          <td>不依赖单一厂商实现。装配走 <b>百炼 OpenAI 兼容 + OpenAiChatModel</b>（没用 community dashscope 扛 ImageContent，多模态无实证），上层 <code>MultimodalClient</code> 隔离，换框架只改适配类。</td></tr>
+        <tr><td><strong>擦字 + 五语种贴回</strong><br><span class="tag t-teal">最硬环节</span></td>
+          <td>纯色：bbox 外环 3px <b>RGB 中位数</b>填充（抗描边残留）；渐变：上下边缘逐列线性插值；纹理/复杂：直接抛异常。译文膨胀用 <b>二分搜索最大可容纳字号</b>（下界 0.5× 原字号、容差 1.08），<code>en/ru</code> 按词断行、<code>ja/ko/zh-TW</code> 按字符；放不下抛 <code>TextOverflowException</code> 转人工，绝不硬裁切。</td>
+          <td><b>模型只给译文文本，排版的最终权威是 Java 侧</b>（模型字号只当初值）。不调生成模型、只改文字框矩形像素 → 可单测、可复现、可回滚。俄文膨胀 1.45 通常落到 0.6~0.75 字号。</td></tr>
+        <tr><td><strong>幂等与版本化资产</strong></td>
+          <td>幂等键 <code>sha256 : lang : versions</code>，versions 含 <code>layout-v4/trans-v3/qc-v1</code>、<code>render-v3</code>、<code>glossary-v1</code>、<code>compliance-v1</code>；两级缓存（语言无关 layoutCache + resultCache）成对清理；触发层另有 <code>dedupKey</code> 防 MQ 重复投递。</td>
+          <td>法务改一个禁用词、我改一个提示词字，都会<b>自动触发重算</b>，绝不新旧结果混用。「模型/词表升版后批量重算」是真实运营能力，不是口头设计。</td></tr>
+        <tr><td><strong>安全与泄露</strong></td>
+          <td>SSRF：强制 https + 精确 host 白名单 + <code>followRedirects(NEVER)</code> + 10 MB / 4096 px / content-type / 双超时；落盘 <code>safeResolve()</code> 防 <code>../</code> 穿越；凭据全走 <code>ILOC_*</code> 环境变量；<code>/review/config</code> 不回显账号密码。</td>
+          <td>曾实跑修掉白名单 <code>Set.of(split(","))</code> 留空格 + 重复项抛异常的 bug（改 trim → filter → copyOf）。成品 <code>urlFor()</code> 替代假 CDN，落 <code>out/</code> 返回 <code>file://</code>。</td></tr>
+        <tr><td><strong>框架版本适配</strong></td>
+          <td>LangChain4j 1.24.1：<code>ChatLanguageModel</code>→<code>ChatModel</code>、<code>chatLanguageModel()</code>→<code>chatModel()</code>、<code>ChatResponse</code> 换包、Jackson <code>fields()</code>→<code>properties()</code>；差异收敛在适配类一个私有 <code>call()</code>。</td>
+          <td>另外靠冒烟测试抓到：双构造器 <code>@Component</code> 缺 <code>@Autowired</code> 启动失败；<code>@MapperScan</code> 不加 <code>annotationClass=Mapper.class</code> 会误扫 <code>ReviewSink</code> 造成注入歧义。</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">5</span>成本模型：按调用次数讲，不编百分比</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>环节</th><th>调用次数（含中文图 / 5 语种全量）</th><th>模型 / 说明</th></tr></thead>
+      <tbody>
+        <tr><td><strong>版面分析</strong></td><td><span class="tag t-blue">1 次 / 图</span></td><td><code>qwen3-vl-plus</code>，贵但语言无关，5 语种共享 + 缓存复用</td></tr>
+        <tr><td><strong>翻译</strong></td><td><span class="tag t-violet">4 次 / 图</span></td><td>纯文本 <code>qwen-plus</code>；<code>zh-TW</code> 走简→繁分支，<b>0 次模型调用</b></td></tr>
+        <tr><td><strong>重绘</strong></td><td><span class="tag t-teal">0 次</span></td><td>Java AWT 确定性合成</td></tr>
+        <tr><td><strong>质检</strong></td><td>5 次 / 图（可采样）</td><td>新图回灌 VL，看残留中文 / 溢出 / 遮挡 / 擦除痕迹</td></tr>
+        <tr><td><strong>GATE 短路</strong></td><td><span class="tag t-green">视觉 1 次，其余 0</span></td><td>无中文 / 命中禁用词 / 复杂背景 → 零下游调用</td></tr>
+      </tbody>
+    </table>
+    <p class="note"><b>讲法</b>：没有线上数据，不讲「降低了 X%」，只讲结构性省钱点 —— 版面缓存复用、短路、纯文本替代视觉、重绘零调用、繁中不调模型。<b>短路率就是成本模型。</b></p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">6</span>合规 + 人工闭环：业务味最重的一段</h2>
+  <div class="grid2">
+    <div class="card mini">
+      <h3><span class="tag t-red">GATE</span> 非法文字拦截</h3>
+      <ul>
+        <li>位置：<b>VISION 之后、TRANSLATE 之前</b>；命中即整图 <code>BLOCKED</code>，不翻译 / 不重绘 / 不发布，原图 URL 原样返回。</li>
+        <li>纯 Java 规则（<code>compliance-v1</code>，5 条 4 启用）：<b>零模型费用、零幻觉、可举证</b>；匹配前全角转半角 + 去空白 + 小写归一，防「最 好」「ＢＥＳＴ」绕过。</li>
+        <li>打标 <code>ComplianceHit</code> 12 字段：哪个框、哪个词、哪条规则、依据、处置建议、来源、规则版本。运营看到的不是「系统拦了」。</li>
+        <li>分派：有 BLOCK → <code>LEGAL / HIGH / SLA 24h</code>；仅 REVIEW → <code>OPS / 48h</code>。模型 <code>compliance=true</code> 默认不启用，法定标注不让模型自由裁量。</li>
+      </ul>
+    </div>
+    <div class="card mini">
+      <h3><span class="tag t-blue">DB</span> 人工复核台（MyBatis，默认）</h3>
+      <ul>
+        <li><code>ReviewSink</code> 抽象，<code>db</code> 默认 / <code>memory</code> 仅排障；<code>DbReviewSink.record()</code> 加 <code>@Transactional</code>，<b>主记录 + 打标同成功同失败</b>。</li>
+        <li><code>iloc_review</code> 库 6 表：task / dedup / review_task / review_asset / compliance_hit / review_action；utf8mb4、BIGINT 毫秒、不做物理删除。</li>
+        <li>SQL 能讲：<code>ON DUPLICATE KEY UPDATE ... version=version+1</code>、<code>INSERT IGNORE</code> 去重、<code>FOR UPDATE SKIP LOCKED</code> 多实例领单、<code>version</code> CAS 审批（0 行 → 409）、审计表回放。</li>
+        <li>业务状态必须映射成工作流状态：<code>BLOCKED→PENDING</code>、<code>UNTOUCHED→ARCHIVED</code>；不映射则 <code>WHERE status='PENDING'</code> 永远查不到。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3 style="margin:0 0 10px;font-size:14px">我推动 / 承接的业务拍板（owner 意识）</h3>
+    <table>
+      <thead><tr><th style="width:22%">决策项</th><th style="width:44%">结论</th><th>我的落地</th></tr></thead>
+      <tbody>
+        <tr><td>命名</td><td><code>iloc-image</code> / <code>com.acme.iloc</code> / <code>iloc.*</code> 锁定不改</td><td>改名收益为零，要同步改 6 类文件 + 历史文档，纯风险</td></tr>
+        <tr><td>复杂背景</td><td><b>不采购 inpainting，不处理</b>，原图复用</td><td>新增 <code>UNTOUCHED</code>，不再产生人工工单</td></tr>
+        <tr><td>合规清单</td><td>新增非法文字拦截 + 结构化打标</td><td><code>compliance/</code> 包、<code>complianceHits</code>、<code>/review/hits</code></td></tr>
+        <tr><td>语种策略</td><td><b>全量 5 语种</b>，暂不做按需生成</td><td><code>langs</code> 默认值不变</td></tr>
+        <tr><td>复核台存储</td><td><b>DB + MyBatis，默认启用</b></td><td>主依赖 + 6 表 DDL + <code>DbReviewSink</code> + Mapper XML</td></tr>
+        <tr><td>灰度与回滚</td><td><span class="tag t-orange">仍待商品系统对齐</span></td><td>保留新 key、不覆盖原图，天然支持 A/B 与回滚</td></tr>
+      </tbody>
+    </table>
+    <p class="note">这 6 项本质是「谁接、按什么规则接、放多少量、出事怎么退」的<b>业务口径</b>，工程侧不能自己猜。代码先按最保守假设写完（拿不准一律转人工，绝不静默放行），没拍板只阻塞上线、不阻塞编码。</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">7</span>实现与验证：可量化成果（数字都来自实跑）</h2>
+  <div class="grid4" style="margin-bottom:14px">
+    <div class="stat"><div class="n">30 / ~3200</div><div class="l">Java 源文件 / 代码行数</div></div>
+    <div class="stat g"><div class="n">22 / 22</div><div class="l">测试通过（6 个测试类）</div></div>
+    <div class="stat v"><div class="n">5</div><div class="l">零密钥端到端场景实跑</div></div>
+    <div class="stat t"><div class="n">6</div><div class="l">MySQL 表已建并验证写入</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card mini">
+      <h3>工程与触发</h3>
+      <p>JDK 21 / Spring Boot 3.5.16 / LangChain4j 1.24.1（BOM）/ 百炼 OpenAI 兼容 <code>qwen3-vl-plus</code> + <code>qwen-plus</code> / MyBatis starter 3.0.4 / MySQL 8 / Hikari。jar ~35 MB，内含 Mapper XML 与 DDL。<br>
+      接口：<code>POST /tasks</code>（202 + taskId）、<code>GET /tasks/{id}</code>、<code>/tasks/sync</code>、<code>/demo</code>、<code>/review/{config,records,hits}</code>。HTTP / MQ / 定时 / 内部直调在设计上统一收敛到 <code>LocalizationTrigger → Orchestrator</code>（<b>已实现 HTTP 与内部直调，MQ / 定时为预留扩展点</b>），请求体就是上游原始商品 JSON，不额外包一层。</p>
+    </div>
+    <div class="card mini">
+      <h3>实跑清单</h3>
+      <ul>
+        <li><b>5 场景</b>：<code>OK</code>（5 张新图，vision 1 / text 4 / qc 5）、<code>SKIP</code>（零下游）、<code>QC_FAIL</code>（RETRY 后转人工）、<code>COMPLEX</code>（UNTOUCHED）、<code>ILLEGAL</code>（BLOCKED + 打标）。</li>
+        <li><b>真实图片联调</b>：<code>img.shetu66.com</code> 750×1000 PNG，实测 200 / image/png；修掉 host 白名单解析 bug。</li>
+        <li><b>真模型产出可落地</b>：假 CDN → <code>out/iloc/&lt;imageId&gt;/&lt;sha12&gt;/&lt;lang&gt;_v3.png</code> + <code>file://</code>，原图留档 <code>out/source/</code>。</li>
+        <li><b>DB 端到端</b>：<code>/demo?case=illegal</code> → <code>BLOCKED</code> + 1 hit → <code>iloc_review_task</code> 1 行 <code>PENDING/LEGAL/HIGH</code>、<code>iloc_compliance_hit</code> 1 行 <code>AD_LAW_ABSOLUTE/最低价/BLOCK</code>；<code>/review/records</code> 由 503 变 200。</li>
+        <li><b>文档</b>：9 份设计与验证文档 + 看板，全部与代码同步。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">8</span>3 分钟讲稿节奏（面试时照这个走）</h2>
+  <div class="card">
+    <div class="step"><span class="b">0:00–0:35</span><span class="txt"><b>业务</b>：一图五版的人工修图成本、文案埋在像素里不可改、禁用词/成分表机翻 = 合规事故。需求收敛成两个动作：判定中文 → 翻译并生成新图，原图不动。</span></div>
+    <div class="step"><span class="b v">0:35–1:20</span><span class="txt"><b>核心判断</b>：否掉端到端生成（成本 / 可审 / 可控三条）和自由 ReAct，选「状态机骨架 + LLM 节点内决策」，三段解耦：1 次视觉 → N 次文本翻译 → N 次确定性重绘。</span></div>
+    <div class="step"><span class="b t">1:20–1:50</span><span class="txt"><b>Agent 边界</b>：只读工具视图、4 枚举决策、异常 fail-closed、图片 bytes 不进上下文、工具异常不外泄。收口句：「做的不是提示词工程，是 Agent 工程化」。</span></div>
+    <div class="step"><span class="b o">1:50–2:35</span><span class="txt"><b>三个细节</b>：bbox 28 对齐 + 强制归一校验；版本号进幂等键（改禁用词自动重算）；合规规则 GATE 前置拦截 + 结构化打标 + MySQL 复核台分派。</span></div>
+    <div class="step"><span class="b">2:35–3:00</span><span class="txt"><b>成果 + 边界</b>：30 源文件 / 22 测试 / 5 场景 / 6 表真实写入；<b>然后主动说未上线、无评测集、灰度口径待定</b>。收尾金句：「Agent 的价值不在让模型多自主，而在把不确定性圈进可枚举、可审计、可降级的边界」。</span></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">9</span>高频追问速查 &amp; 项目边界</h2>
+  <div class="grid3" style="margin-bottom:14px">
+    <div class="qa"><b>为什么不用端到端生成？</b>成本（5 次最贵调用）、可审（译文埋像素不可改）、可控（改坏 Logo / 不可复现 / 不能回滚）。</div>
+    <div class="qa"><b>为什么不做 ReAct？</b>顺序/并行/重试/幂等/限流必须可预测；翻译重绘有计费和副作用；Supervisor 不是「不够智能」，是生产边界。</div>
+    <div class="qa"><b>幻觉怎么防？</b>提示词 + stripFence + Jackson/业务校验；bbox 归一与几何校验；术语表硬校验；QC 回灌；低置信和异常一律转人工。</div>
+    <div class="qa"><b>译文放不下？</b>二分最大字号（下界 0.5×）、按语种断词、容差 1.08；仍放不下抛异常转人工，<b>绝不硬裁切</b>。</div>
+    <div class="qa"><b>幂等 / 规则改了？</b><code>sha256:lang:versions</code>，提示词/渲染/词表/规则版本全进 key；任一升版自动重算；两级缓存成对清理。</div>
+    <div class="qa"><b>模型或 DB 挂了？</b>模型：3 次退避 + jitter、语种级隔离、fail-closed、可降级只出译文。DB：旁路写失败只记 warning，查询 503 显式暴露，健康探针不含 DB。</div>
+    <div class="qa"><b>成本数据？</b>没有线上数据，不编百分比；按调用次数口径讲结构性省钱，<b>短路率就是成本模型</b>。</div>
+    <div class="qa"><b>效果怎么评估？</b>目前只有功能验证，<b>没有评测集</b>。要补：中文检出率/误擦率、bbox IoU、溢出率、QC 与人工盲评一致率、短路率、单图成本、复核台 SLA。</div>
+    <div class="qa"><b>为什么 MyBatis 不用 JPA？</b>需要 <code>SKIP LOCKED</code> 领单、<code>version</code> CAS、<code>ON DUPLICATE KEY</code>、<code>INSERT IGNORE</code>、队列+SLA 复合索引；XML 里 SQL 可见可审。</div>
+  </div>
+  <div class="card" style="border-color:#fbd3b8;background:#fffbf7">
+    <h3 style="margin:0 0 10px;font-size:14px;color:#9a3412">主动交代的未完成项（面试加分，别藏）</h3>
+    <ul>
+      <li><code>GET /tasks/{id}</code> 状态与 <code>dedupKey</code> 仍是<b>进程内 Map</b>，<code>iloc_task</code> / <code>iloc_dedup</code> 已建表未接入（重启丢任务）。</li>
+      <li>复核台只有读接口 + 写入出口，<b>没有审批写接口、前端、承接团队与 SLA 运营机制</b>。</li>
+      <li>法务词表是初始清单（文件里写明「范围待法务确认」），不能当生产规则；<code>zh-TW</code> 简繁是示意词表，生产需接 OpenCC4j。</li>
+      <li>对象存储 / CDN 未接，成品落本地 <code>out/</code>；两级缓存是 <code>ConcurrentHashMap</code>，生产需换 Caffeine/Redis + TTL。</li>
+      <li>真模型只做过联调，<b>没有评测集、没有准确率/成本等线上指标</b>；灰度与回滚口径未拍板，<code>PUBLISH</code> 目前只打日志。</li>
+    </ul>
+    <p class="note"><b>讲法</b>：「这些我都会主动说，因为分清『工程做完』和『业务上线』是两件事。我把能自动做的做完、拿不准的全部转人工，上线前置项列得很清楚。」<br>
+      <b>再给两周做什么</b>：主任务/幂等迁到已建两表 → 接 OSS/S3 + 真实 CDN → 复核台审批接口 + 三栏对照前端 + 审计回放 → 1000 张分层抽样评测集 → 与商品系统定灰度开关、分桶、一键回滚。</p>
+  </div>
+</section>
+
+<div class="foot">
+  事实来源：<code>docs/面试项目介绍_国际商品图片本地化Agent.md</code>（完整口述稿 + 18 条追问 Q&A + 简历 bullet）· 工程源码 <code>orchestrator/ agent/ adapter/ render/ compliance/ review/ parse/ api/ config/</code> · <code>pom.xml</code> · <code>application.yml</code> · <code>compliance-rules.json</code> · <code>db/review_schema.sql</code> · <code>mapper/ReviewMapper.xml</code>。<br>
+  面试展示版 · 2026-12-01 · 可投屏 / 可打印（A4 分页已适配）
+</div>
+
+</div>
+</body>
+</html>
