@@ -1,0 +1,11 @@
+# 验证 profile：脚本化模型 + 本地 fixture 图 + 成品落盘，零外部依赖。
+# 启动：mvn spring-boot:run 或 java -jar target/iloc-image-0.1.0-SNAPSHOT.jar
+iloc:
+  mode: mock
+  demo:
+    out-dir: ${ILOC_DEMO_OUT_DIR:out}
+
+logging:
+  level:
+    com.acme.iloc: INFO
+    com.acme.iloc.orchestrator.ImageLocalizationOrchestrator: DEBUG

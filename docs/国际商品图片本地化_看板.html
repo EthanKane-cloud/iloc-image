@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>国际商品图片中文本地化 Agent · 概要看板</title>
+<style>
+:root{
+  --bg:#f5f7fb; --card:#ffffff; --border:#e4e8f0;
+  --ink:#111827; --ink2:#4b5563; --ink3:#8a93a5;
+  --blue:#2563eb; --blue-bg:#eef4ff;
+  --violet:#7c3aed; --violet-bg:#f5efff;
+  --orange:#ea580c; --orange-bg:#fff2e8;
+  --teal:#0d9488; --teal-bg:#e7f7f5;
+  --green:#059669; --green-bg:#e8f8f1;
+  --red:#dc2626; --red-bg:#fdf0ef;
+  --gray:#64748b; --gray-bg:#f1f4f8;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:38px 22px 90px;background:var(--bg);color:var(--ink);
+  font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6;}
+.wrap{max-width:1180px;margin:0 auto}
+header h1{font-size:30px;letter-spacing:-.6px;margin:0 0 8px;font-weight:750}
+.sub{color:var(--ink2);font-size:14px;margin:0 0 18px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}
+.pill{background:var(--card);border:1px solid var(--border);border-radius:999px;
+  padding:6px 14px;font-size:12.5px;color:var(--ink2)}
+.pill b{color:var(--ink);font-weight:650}
+.hero{background:linear-gradient(100deg,#f8fbff,#f2f6ff);border:1px solid #d8e4fb;
+  border-left:4px solid var(--blue);border-radius:12px;padding:20px 24px;margin-bottom:30px}
+.hero .k{font-size:11px;letter-spacing:1.6px;color:var(--blue);font-weight:700;margin-bottom:8px}
+.hero p{margin:0;font-size:15.5px;font-weight:600;line-height:1.8}
+.hero .why{margin-top:10px;font-size:13px;color:var(--ink2);font-weight:400}
+section{margin-bottom:30px}
+h2{font-size:18px;margin:0 0 14px;display:flex;align-items:center;gap:10px;font-weight:700}
+.num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;
+  border-radius:7px;background:var(--ink);color:#fff;font-size:12px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px 22px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.mini{padding:16px 18px}
+.mini h3{margin:0 0 8px;font-size:14px;font-weight:700}
+.mini p{margin:0;font-size:12.8px;color:var(--ink2)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;background:var(--gray-bg);color:var(--ink2);font-weight:650;
+  padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid #eef1f6;vertical-align:top;color:var(--ink2)}
+tr:last-child td{border-bottom:none}
+td strong{color:var(--ink);font-weight:650}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;
+  background:var(--gray-bg);padding:2px 6px;border-radius:5px;color:#334155}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:650;white-space:nowrap}
+.t-blue{background:var(--blue-bg);color:var(--blue)}
+.t-violet{background:var(--violet-bg);color:var(--violet)}
+.t-orange{background:var(--orange-bg);color:var(--orange)}
+.t-teal{background:var(--teal-bg);color:var(--teal)}
+.t-green{background:var(--green-bg);color:var(--green)}
+.t-red{background:var(--red-bg);color:var(--red)}
+.t-gray{background:var(--gray-bg);color:var(--gray)}
+svg{display:block;width:100%;height:auto}
+pre{background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:16px 18px;
+  overflow-x:auto;font-size:12.2px;line-height:1.75;color:#334155;margin:0;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.note{font-size:12.5px;color:var(--ink3);margin-top:10px}
+ul{margin:0;padding-left:20px;font-size:13.3px;color:var(--ink2)}
+li{margin-bottom:7px}
+li b{color:var(--ink)}
+.foot{border-top:1px solid var(--border);padding-top:16px;color:var(--ink3);font-size:12px}
+@media(max-width:860px){.grid2,.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>国际商品图片中文本地化 Agent · 概要看板</h1>
+  <p class="sub">商品 JSON + 图片 URL → 识别中文 → 擦除重绘 → 五语种新图 ｜ JDK 21 / Spring Boot 3.5.16 / LangChain4j 1.24.1 ｜ v1.2 · 2026-11-30 ｜ 触发层 + 4 场景已实跑</p>
+  <div class="pills">
+    <span class="pill"><b>动作①</b> 判定是否含中文</span>
+    <span class="pill"><b>动作②</b> 含中文图 → 识别 + 翻译 + 生成新图</span>
+    <span class="pill"><b>语种</b> en / ru / ko / ja / zh-TW</span>
+    <span class="pill"><b>形态</b> 生成替换文字后的新图</span>
+    <span class="pill"><b>原数据</b> 商品 JSON + imageUrls</span>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="k">CORE DECISION</div>
+  <p>状态机做骨架，LLM 只在节点内决策；链路三段解耦：<br>
+     一次多模态版面分析（语言无关、可缓存）→ N 次纯文本翻译 → N 次确定性图像重绘。</p>
+  <div class="why">不用端到端图像生成直接吐新图：成本、可审、可控三项全输。
+     最硬的环节不是模型，是「擦掉中文再把五种语言贴回去」——所以重绘走 Java 确定性算法，生成式 inpainting 只做兜底。</div>
+</div>
+
+<div style="background:var(--teal-bg);border:1px solid #b8e6df;border-left:4px solid var(--teal);
+            border-radius:10px;padding:12px 18px;margin:-12px 0 28px;font-size:13.5px">
+  <b>整合状态</b>：已与阿里百炼对接结论合并，全链路可行性核对无阻塞项。
+  <b>唯一编码基线是 <code>图片本地化Agent_整合方案_百炼版.md</code></b>；
+  本看板与另两份文档为架构/查证参考。坐标系冲突、提示词升级至 layout-v4、
+  尺寸规整与 bbox 校验、百炼 bean 装配均已同步进源码。
+  根目录已生成 <b><code>pom.xml</code></b>（JDK 21），真实 Maven 依赖编译 <b>20 个源文件 / 53 个 class</b> BUILD SUCCESS、0 错误；
+  并补齐启动类、双 profile 配置、HTTP 触发层与零密钥验证案例，四个场景已实际启动跑通（见 §13）。
+</div>
+
+<section>
+  <h2><span class="num">1</span>两个业务动作 → 链路节点</h2>
+  <div class="grid2">
+    <div class="card mini">
+      <h3><span class="tag t-blue">动作 ①</span> &nbsp;识别图片是否含中文</h3>
+      <p>多模态模型一次输出 <code>containsChinese</code> + 置信度 + 中文区域 bbox。
+         落在 <b>VISION → GATE</b>。判定无中文即短路，零翻译零重绘——全链路最大的省钱点。</p>
+    </div>
+    <div class="card mini">
+      <h3><span class="tag t-orange">动作 ②</span> &nbsp;含中文图识别后翻译并生成新图</h3>
+      <p>复用 ① 的 bbox 与 OCR 原文 → <b>TRANSLATE → RENDER → QC</b>。
+         一次视觉调用同时喂两个动作，Agent 对外仍保留两个独立 Tool，可单独重试。</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">2</span>链路全景</h2>
+  <div class="card">
+    <svg viewBox="0 0 1140 252" role="img" aria-label="图片本地化全链路流程图">
+      <defs>
+        <marker id="arr" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+          <path d="M0,0 L9,3.5 L0,7 Z" fill="#94a3b8"/>
+        </marker>
+      </defs>
+      <g stroke="#94a3b8" stroke-width="1.6" fill="none" marker-end="url(#arr)">
+        <path d="M150,93 H172"/><path d="M308,93 H330"/><path d="M466,93 H488"/>
+        <path d="M624,93 H646"/><path d="M782,93 H804"/><path d="M940,93 H962"/>
+      </g>
+      <!-- 短路分支 -->
+      <path d="M401,126 V176" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 4" fill="none" marker-end="url(#arr)"/>
+
+      <g font-family="system-ui,-apple-system,'PingFang SC',sans-serif" text-anchor="middle">
+        <!-- 1 INGEST -->
+        <rect x="20" y="60" width="130" height="66" rx="10" fill="#eef4ff" stroke="#2563eb" stroke-width="1.4"/>
+        <text x="85" y="85" font-size="13" font-weight="700" fill="#1d4ed8">INGEST</text>
+        <text x="85" y="106" font-size="11" fill="#4b5563">原数据解析</text>
+        <!-- 2 VISION -->
+        <rect x="178" y="60" width="130" height="66" rx="10" fill="#eef4ff" stroke="#2563eb" stroke-width="1.4"/>
+        <text x="243" y="85" font-size="13" font-weight="700" fill="#1d4ed8">VISION</text>
+        <text x="243" y="106" font-size="11" fill="#4b5563">中文判定 + 版面</text>
+        <!-- 3 GATE -->
+        <rect x="336" y="60" width="130" height="66" rx="10" fill="#eef4ff" stroke="#2563eb" stroke-width="1.4"/>
+        <text x="401" y="85" font-size="13" font-weight="700" fill="#1d4ed8">GATE</text>
+        <text x="401" y="106" font-size="11" fill="#4b5563">闸门 / 合规拦截</text>
+        <!-- 4 TRANSLATE -->
+        <rect x="494" y="60" width="130" height="66" rx="10" fill="#f5efff" stroke="#7c3aed" stroke-width="1.4"/>
+        <text x="559" y="85" font-size="13" font-weight="700" fill="#6d28d9">TRANSLATE</text>
+        <text x="559" y="106" font-size="11" fill="#4b5563">5 语种 fan-out</text>
+        <!-- 5 RENDER -->
+        <rect x="652" y="60" width="130" height="66" rx="10" fill="#fff2e8" stroke="#ea580c" stroke-width="1.8"/>
+        <text x="717" y="85" font-size="13" font-weight="700" fill="#c2410c">RENDER</text>
+        <text x="717" y="106" font-size="11" fill="#4b5563">擦除 + 贴字</text>
+        <!-- 6 QC -->
+        <rect x="810" y="60" width="130" height="66" rx="10" fill="#e7f7f5" stroke="#0d9488" stroke-width="1.4"/>
+        <text x="875" y="85" font-size="13" font-weight="700" fill="#0f766e">QC</text>
+        <text x="875" y="106" font-size="11" fill="#4b5563">新图回灌质检</text>
+        <!-- 7 PUBLISH -->
+        <rect x="968" y="60" width="130" height="66" rx="10" fill="#e8f8f1" stroke="#059669" stroke-width="1.4"/>
+        <text x="1033" y="85" font-size="13" font-weight="700" fill="#047857">PUBLISH</text>
+        <text x="1033" y="106" font-size="11" fill="#4b5563">新 key / 回调</text>
+
+        <!-- 节点下方说明 -->
+        <g font-size="10.5" fill="#8a93a5">
+          <text x="85" y="148">Java · 0 模型调用</text>
+          <text x="243" y="148">视觉大模型 · 1 次/图</text>
+          <text x="401" y="148">短路率 s</text>
+          <text x="559" y="148">文本 LLM · N 次</text>
+          <text x="717" y="148" fill="#c2410c" font-weight="700">Java · 0 模型调用</text>
+          <text x="875" y="148">视觉模型 · 可抽样</text>
+          <text x="1033" y="148">原图永不变</text>
+        </g>
+
+        <!-- SKIPPED 框 -->
+        <rect x="336" y="182" width="130" height="42" rx="9" fill="#f1f4f8" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4 3"/>
+        <text x="401" y="200" font-size="11.5" font-weight="700" fill="#475569">SKIPPED</text>
+        <text x="401" y="216" font-size="10" fill="#64748b">无中文 → 复用原图</text>
+        <text x="490" y="208" font-size="11" fill="#8a93a5" text-anchor="start">不含中文 / 低置信 → 短路或转人工</text>
+      </g>
+    </svg>
+    <p class="note">橙色 <b>RENDER</b> 是全链路唯一确定性环节：只改文字框矩形内像素，不重画商品主体，可单测、可复现、可回滚。</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">3</span>语种级 fan-out（1 次视觉 → 5 条独立链路）</h2>
+  <div class="card">
+    <svg viewBox="0 0 1140 208" role="img" aria-label="五语种并行扇出图">
+      <defs>
+        <marker id="arr2" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+          <path d="M0,0 L9,3.5 L0,7 Z" fill="#94a3b8"/>
+        </marker>
+      </defs>
+      <g font-family="system-ui,-apple-system,'PingFang SC',sans-serif">
+        <rect x="18" y="76" width="176" height="58" rx="10" fill="#eef4ff" stroke="#2563eb" stroke-width="1.4"/>
+        <text x="106" y="100" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">含中文图片</text>
+        <text x="106" y="120" text-anchor="middle" font-size="11" fill="#4b5563">ImageLayout（语言无关）</text>
+        <text x="106" y="152" text-anchor="middle" font-size="10.5" fill="#8a93a5">layout 缓存跨语种复用</text>
+
+        <g stroke="#cbd5e1" stroke-width="1.5" fill="none">
+          <path d="M194,105 C300,105 340,22 440,22"/>
+          <path d="M194,105 C300,105 340,62 440,62"/>
+          <path d="M194,105 H440"/>
+          <path d="M194,105 C300,105 340,148 440,148"/>
+          <path d="M194,105 C300,105 340,188 440,188"/>
+        </g>
+        <text x="320" y="30" font-size="11" fill="#7c3aed" font-weight="650">5 条独立链路 · 单语种失败不波及他人</text>
+
+        <g font-size="12">
+          <rect x="444" y="6" width="150" height="32" rx="8" fill="#f5efff" stroke="#7c3aed"/>
+          <text x="519" y="27" text-anchor="middle" font-weight="700" fill="#6d28d9">en · 英文</text>
+          <rect x="444" y="46" width="150" height="32" rx="8" fill="#f5efff" stroke="#7c3aed"/>
+          <text x="519" y="67" text-anchor="middle" font-weight="700" fill="#6d28d9">ru · 俄文</text>
+          <rect x="444" y="86" width="150" height="32" rx="8" fill="#f5efff" stroke="#7c3aed"/>
+          <text x="519" y="107" text-anchor="middle" font-weight="700" fill="#6d28d9">ko · 韩文</text>
+          <rect x="444" y="132" width="150" height="32" rx="8" fill="#f5efff" stroke="#7c3aed"/>
+          <text x="519" y="153" text-anchor="middle" font-weight="700" fill="#6d28d9">ja · 日文</text>
+          <rect x="444" y="172" width="150" height="32" rx="8" fill="#f5efff" stroke="#7c3aed"/>
+          <text x="519" y="193" text-anchor="middle" font-weight="700" fill="#6d28d9">zh-TW · 繁中</text>
+        </g>
+        <g stroke="#94a3b8" stroke-width="1.4" fill="none" marker-end="url(#arr2)">
+          <path d="M598,22 H638"/><path d="M598,62 H638"/><path d="M598,102 H638"/>
+          <path d="M598,148 H638"/><path d="M598,188 H638"/>
+        </g>
+        <g font-size="11.5" fill="#4b5563">
+          <text x="648" y="27">译 + 重绘 + 质检 → 新图 key（膨胀 1.25，按词断行）</text>
+          <text x="648" y="67" fill="#c2410c">译 + 重绘 + 质检 → 新图 key（膨胀 1.45，最易溢出）</text>
+          <text x="648" y="107">译 + 重绘 + 质检 → 新图 key（按字符断行）</text>
+          <text x="648" y="153">译 + 重绘 + 质检 → 新图 key（促销词本地化）</text>
+          <text x="648" y="193" fill="#047857">简→繁 + 词表（<tspan font-weight="700">不调翻译模型</tspan>）→ 新图 key</text>
+        </g>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">4</span>Agent 编排：状态机骨架 + LLM 节点决策</h2>
+  <div class="grid2">
+    <div class="card">
+      <table>
+        <tr><th>状态</th><th>动作</th><th>失败出口</th></tr>
+        <tr><td><strong>INGEST</strong></td><td>JSON 归一化 / 下载 / sha256 / 去重</td><td><span class="tag t-red">FAILED</span></td></tr>
+        <tr><td><strong>VISION</strong></td><td>多模态结构化输出 <code>ImageLayout</code></td><td>重试 3 次 → 人工</td></tr>
+        <tr><td><strong>GATE</strong></td><td><code>containsChinese &amp;&amp; conf ≥ 0.85</code></td><td><span class="tag t-gray">SKIPPED</span></td></tr>
+        <tr><td><strong>TRANSLATE</strong></td><td>文本 LLM 批量翻译 + 术语表校验</td><td>语种级 <span class="tag t-orange">DEGRADED</span></td></tr>
+        <tr><td><strong>RENDER</strong></td><td>擦除 + 自适应贴字 + 编码上传</td><td><span class="tag t-red">NEEDS_REVIEW</span></td></tr>
+        <tr><td><strong>QC</strong></td><td>新图回灌：残留中文 / 溢出 / 遮挡</td><td>重试 1 次 → 人工</td></tr>
+        <tr><td><strong>PUBLISH</strong></td><td>写多语言图片表 / 回调 / 审计</td><td>死信队列</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 10px;font-size:14px">为什么不做纯 ReAct 自由循环</h3>
+      <ul>
+        <li><b>顺序硬编码</b>：并行度、重试、幂等、限流不能被模型「规划」掉。</li>
+        <li><b>只读工具才挂给 LLM</b>：<code>analyzeLayout</code>（带缓存）、<code>qcImage</code>；翻译与重绘有计费和副作用，只由状态机按固定顺序调用。</li>
+        <li><b>LLM 只判四件事</b>：<code>PROCEED / RETRY / NEEDS_REVIEW / SKIP</code>，模型不可用时保守转人工，绝不静默放行。</li>
+        <li><b>合规文字强制拦截</b>：成分、警示、执行标准、认证标识一律人工审。</li>
+      </ul>
+      <p class="note">LangChain4j：<code>@AiService</code> + <code>@Tool</code> + <code>AiServices.builder(...)</code>。
+        Spring AI 分支等价于 <code>ChatClient</code> + <code>Media(MimeType, Resource)</code> + <code>MethodToolCallbackProvider</code>。</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">5</span>多模态模型调用分层</h2>
+  <div class="card">
+    <table>
+      <tr><th>调用</th><th>模型</th><th>频次</th><th>缓存</th><th>说明</th></tr>
+      <tr><td><span class="tag t-blue">① 版面分析 / 中文判定</span></td><td>视觉大模型</td><td>1 次 / 图</td><td><span class="tag t-green">✅ L1</span></td><td>输出 0–1000 归一化 bbox、原文、背景类型、是否可擦除</td></tr>
+      <tr><td><span class="tag t-violet">② 翻译</span></td><td>中小文本 LLM</td><td>N 次 / 图</td><td><span class="tag t-green">✅ 译文缓存</span></td><td>品牌词表不译 + 长度约束；zh-TW 走简→繁分支，0 调用</td></tr>
+      <tr><td><span class="tag t-teal">③ 新图质检</span></td><td>视觉模型（可更小）</td><td>N 次 / 图</td><td>否</td><td>可抽样；检残留中文 / 溢出 / 遮挡 / 擦除痕迹</td></tr>
+      <tr><td><span class="tag t-gray">④ inpainting 兜底</span></td><td>图像编辑模型</td><td>仅 COMPLEX 背景</td><td>否</td><td>默认关闭，直接转人工；避免改坏商品主体</td></tr>
+    </table>
+    <p class="note">成本：<code>C ≈ N_img × (1-s) × [C_vision + N×C_trans + N×p×C_qc]</code>，<code>C_render ≈ 0</code>。
+      降本三板斧 = 提高短路率 s + layout 跨商品复用 + 质检抽样。</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">6</span>五语种重绘参数矩阵</h2>
+  <div class="card">
+    <table>
+      <tr><th>语种</th><th>code</th><th>长度膨胀</th><th>字体族</th><th>断行</th><th>特殊处理</th></tr>
+      <tr><td><strong>英文</strong></td><td><code>en</code></td><td>1.15–1.30</td><td>Noto Sans / Arial</td><td>单词边界</td><td>全大写促销语保留</td></tr>
+      <tr><td><strong>俄文</strong></td><td><code>ru</code></td><td><span class="tag t-red">1.30–1.50</span></td><td>Noto Sans (Cyrillic)</td><td>单词 / 连字符</td><td>最长，优先触发缩字号</td></tr>
+      <tr><td><strong>韩文</strong></td><td><code>ko</code></td><td>0.85–1.00</td><td>Noto Sans KR</td><td>音节块</td><td>敬语体统一</td></tr>
+      <tr><td><strong>日文</strong></td><td><code>ja</code></td><td>0.80–0.95</td><td>Noto Sans JP</td><td>按字符（无空格）</td><td>「包邮」→「送料無料」类本地化</td></tr>
+      <tr><td><strong>繁体中文</strong></td><td><code>zh-TW</code></td><td>1.00</td><td>Noto Sans TC</td><td>按字符</td><td><span class="tag t-green">不是翻译</span> 简→繁 + 词表，质检查残留简体字</td></tr>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">7</span>图像重绘算法（最硬的工程点）</h2>
+  <div class="grid3">
+    <div class="card mini"><h3>① 坐标还原</h3><p>0–1000 归一化 → 像素，外扩 3px；按 y 排序保证渲染顺序幂等。</p></div>
+    <div class="card mini"><h3>② 背景修复</h3><p>SOLID 外环中位数填充 · GRADIENT 边缘线性插值 · TEXTURE OpenCV Telea · COMPLEX 转人工。</p></div>
+    <div class="card mini"><h3>③ 字号自适应</h3><p>FontMetrics 二分搜索最大可容纳字号，下限 0.50×；俄文常落到 0.6–0.75×。</p></div>
+    <div class="card mini"><h3>④ 断行</h3><p>en/ru 按空格连词，ja/ko/zh-TW 按字符；行高 1.15，继承原对齐。</p></div>
+    <div class="card mini"><h3>⑤ 溢出检测</h3><p>超出 bbox×1.08 即降字号重试，仍失败转人工，<b>不硬裁切</b>。</p></div>
+    <div class="card mini"><h3>⑥ 编码上传</h3><p>PNG 保透明 / JPEG 白底合成 0.92 质量；新对象 key，原图永不覆盖。</p></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">8</span>幂等 · 降级 · 可观测</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3 style="margin:0 0 10px;font-size:14px">幂等键与并发</h3>
+      <p style="font-size:13px;color:var(--ink2);margin:0 0 12px">
+        <code>sha256(bytes) : lang : layoutPromptVer : visionModelVer : transModelVer : renderVer : glossaryVer</code></p>
+      <ul>
+        <li>L1 <b>layout 缓存</b>语言无关，5 语种共享一次视觉调用（TTL 30d）。</li>
+        <li>图片级 × 语种级双层并行；两组 <code>Semaphore</code> 隔离图片并发与模型 QPS。</li>
+        <li>模型/提示词/渲染算法任一版本变更 → 自动全量重算，不混用新旧结果。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 10px;font-size:14px">降级矩阵（摘要）</h3>
+      <table style="font-size:12.3px">
+        <tr><th>场景</th><th>行为</th></tr>
+        <tr><td>判定无中文</td><td><span class="tag t-gray">短路</span> 复用原图</td></tr>
+        <tr><td>置信度 &lt; 0.85</td><td>重试 → 人工复核台</td></tr>
+        <tr><td>视觉 / 翻译超时</td><td>指数退避 + jitter ×3</td></tr>
+        <tr><td>单语种翻译失败</td><td>该语种 DEGRADED，其余照常</td></tr>
+        <tr><td>COMPLEX 背景 / 溢出</td><td>不重绘，转人工</td></tr>
+        <tr><td>QC 残留中文</td><td>收紧擦除重试 1 次 → 人工</td></tr>
+        <tr><td>模型整体不可用</td><td><span class="tag t-orange">TRANSLATE_ONLY</span> 只出译文 JSON</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">9</span>Java 工程结构</h2>
+  <div class="card">
+<pre>src/main/java/com/acme/iloc/
+├── model/Models.java                        # Lang 枚举 + 全部 record + ImageStore + 幂等键
+├── model/MultimodalClient.java              # 可插拔模型接口（屏蔽厂商差异）
+├── parse/ProductPayloadParser.java         # JSON 归一化 / SSRF 防护 / sha256 / 去重
+├── adapter/LangChain4jMultimodalClient.java# ChatModel + ImageContent + 剥代码围栏
+├── adapter/BailianLayoutValidator.java      # 尺寸规整(28对齐) + bbox 归一 + 几何校验
+├── agent/Prompts.java                      # 版本化提示词 layout-v4（进幂等键）
+├── agent/LocalizationAgent.java            # @AiService 节点内决策器
+├── agent/LocalizationTools.java            # @Tool ×4 + 只读视图 + 规整/校验接入
+├── render/ImageRedrawService.java         # 擦除 + 字号自适应贴字（核心算法）
+├── orchestrator/ImageLocalizationOrchestrator.java  # 状态机 / 并行 / 幂等 / 降级
+├── config/AgentConfig.java                 # AiServices.builder(...).chatModel(...).tools(...)
+├── config/BailianConfig.java                # 百炼 visionModel / textModel（仅 bailian profile）
+├── config/MockConfig.java                   # mock profile 的同名 ChatModel bean（零密钥验证）
+├── IlocApplication.java                    # @SpringBootApplication 启动类（headless）
+├── api/LocalizationTrigger.java             # 触发门面：幂等 / 异步 / 任务状态 / 强制重算
+├── api/LocalizationController.java         # HTTP 触发端点 + demo 验证端点
+└── demo/   ScriptedChatModel / DemoScenario / DemoFixtures / LocalDiskImageStore
+src/main/resources/application{, -mock, -bailian}.yml   # 双 profile 配置
+demo/run-cases.sh                           # 一键跑四个验证场景
+pom.xml                                     # JDK 21 / Boot 3.5.16 / LangChain4j BOM 1.24.1</pre>
+    <p class="note">已用 <code>mvn -B -f pom.xml clean package -DskipTests</code> 拉真实 Maven 依赖编译（JDK 21 / release 21 /
+      <b>20 个源文件 / 53 个 class</b> / 0 错误 / 0 deprecation 警告），并实际启动跑通四个验证场景。原先的 stub 校验已废弃——
+      它掩盖了 LangChain4j 0.3x → 1.x 的 API 差异。生产仍需补 MQ 消费者、OSS 版 <code>ImageStore</code>、
+      DB 任务/结果表与人工复核台、字体文件。触发方式见 §13。</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">10</span>待拍板</h2>
+  <div class="card">
+    <p class="note">逐条解释、场景与建议方案见 <b>上线决策项说明与建议方案.md</b>；系统命名已拍板「不修改」，统一用 <code>iloc-image</code>。</p>
+    <div class="grid2">
+      <ul>
+        <li><b>复杂背景占比</b>：COMPLEX &gt; 15% 才值得采购 inpainting 模型。</li>
+        <li><b>合规文字清单</b>：需法务给范围，目前默认全部拦截。</li>
+        <li><b>字体版权</b>：Noto 系列 OFL 可商用，确认随镜像分发合规。</li>
+        <li><b>全量 5 语种 vs 按需</b>：按站点投放语种生成，成本直接除以 5。</li>
+      </ul>
+      <ul>
+        <li><b>人工复核台</b>：没有承接方会让 NEEDS_REVIEW 积压，最易烂尾。</li>
+        <li><b>发布灰度</b>：Agent 只写多语言副本，线上切换比例由商品系统控制。</li>
+        <li><b>Spring AI 分支</b>：多数版本 Media 只支持输入，图像编辑需独立 HTTP 适配。</li>
+        <li><b>质检抽样率 p</b>：全量质检 vs 按图片类型分级的抽样策略。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">11</span>附录：阿里百炼 × LangChain4j 对接确认（2026-11-30 查证）</h2>
+  <div class="card">
+    <div style="background:var(--green-bg);border:1px solid #b7e8d1;border-left:4px solid var(--green);
+                border-radius:10px;padding:14px 18px;font-size:14px;font-weight:650;margin-bottom:16px">
+      可行。但只有一条稳路：百炼 OpenAI 兼容模式 + LangChain4j <code>OpenAiChatModel</code> + Qwen3-VL-Plus。
+      社区 <code>langchain4j-community-dashscope</code> 的 <code>QwenChatModel</code> 只用于纯文本，不扛视觉。
+    </div>
+    <div class="grid2" style="margin-bottom:16px">
+      <div>
+        <h3 style="margin:0 0 8px;font-size:14px">百炼侧：能力确认</h3>
+        <table style="font-size:12.3px">
+          <tr><th>能力</th><th>结论</th></tr>
+          <tr><td>多模态模型</td><td><span class="tag t-green">✅</span> Qwen3-VL-Plus / Flash、qwen-vl-max、Qwen-OCR</td></tr>
+          <tr><td>传图（URL / base64）</td><td><span class="tag t-green">✅</span> <code>image_url</code>，可配 <code>max_pixels</code></td></tr>
+          <tr><td>OCR / 文字定位 / bbox</td><td><span class="tag t-green">✅</span> Qwen2.5-VL 起增强</td></tr>
+          <tr><td>JSON Object 输出</td><td><span class="tag t-green">✅</span> 提示词必须含「JSON」</td></tr>
+          <tr><td>JSON Schema 强约束</td><td><span class="tag t-red">❌</span> 图像输入下降级，需 Java 侧校验</td></tr>
+          <tr><td>图像编辑重绘五语种</td><td><span class="tag t-orange">⚠️</span> 正式仅简中/英文，维持兜底关闭</td></tr>
+        </table>
+      </div>
+      <div>
+        <h3 style="margin:0 0 8px;font-size:14px">LangChain4j 侧：三条路径</h3>
+        <table style="font-size:12.3px">
+          <tr><th>路径</th><th>结论</th></tr>
+          <tr><td><strong>A. OpenAI 兼容</strong><br><code>OpenAiChatModel</code> + 百炼 baseUrl</td><td><span class="tag t-green">主路径</span> 已有 Java 端到端实测跑通 qwen-vl-max + <code>ImageContent</code></td></tr>
+          <tr><td><strong>B. 社区 DashScope</strong><br><code>QwenChatModel</code></td><td><span class="tag t-orange">仅文本</span> 基于 DashScope SDK，多模态支持无证据，实测 qwen-max 看不到图</td></tr>
+          <tr><td><strong>C. 原生 HTTP</strong><br>自定义 <code>MultimodalClient</code></td><td><span class="tag t-gray">备选</span> 参数可控最强，Agent 层零改动</td></tr>
+        </table>
+        <p class="note">实际依赖：<code>dev.langchain4j:langchain4j</code> + <code>dev.langchain4j:langchain4j-open-ai</code>（BOM 1.24.1 管版本，手动装配 bean，不用 starter）。
+          1.0.0-alpha1 起社区模块改名为 <code>langchain4j-community-dashscope</code>，本工程<b>不引入</b>。</p>
+      </div>
+    </div>
+    <h3 style="margin:0 0 8px;font-size:14px">五个必须处理的坑</h3>
+    <div class="grid3" style="margin-bottom:14px">
+      <div class="card mini"><h3>① 坐标系</h3><p>Qwen3-VL 标称 0–1000，Qwen2.5-VL 是像素；实测还有 &gt;1000 的缩放漂移。<b>已交付 <code>BailianLayoutValidator</code></b>：28 对齐 + 强制归一 + 几何校验。</p></div>
+      <div class="card mini"><h3>② 无 schema 强约束</h3><p><code>json_object</code> 不保证字段齐全，提示词 + Jackson 校验 + 重试一个都不能省。</p></div>
+      <div class="card mini"><h3>③ 代码围栏</h3><p>Qwen-OCR 实测返回 <code>```json ... ```</code>，<code>stripCodeFence()</code> 必须保留。</p></div>
+      <div class="card mini"><h3>④ 思考模式</h3><p>VL 结构化输出仅非思考模式支持；别设 <code>max_tokens</code> 截断，会产出非法 JSON。</p></div>
+      <div class="card mini"><h3>⑤ 独立图像编辑 API</h3><p>Qwen-Image-Edit 走 AIGC 生成接口，地域 Key 独立、临时 OSS URL，不能复用 vision 通道。</p></div>
+      <div class="card mini"><h3>⑥ 地域配置</h3><p>国内通用 baseUrl 与北京/新加坡 workspace 地址不同，Key 不通用，必须做成配置项。</p></div>
+    </div>
+    <p class="note">上线前 POC：中文判定召回率 / bbox IoU 漂移 / 100 次 JSON 稳定性 /
+      <code>erasureSafe·bgType·compliance</code> 三个模型自判字段与人工标注比对 / 五语种膨胀实测 /
+      RPM·TPM 与两级信号量对齐。查证来源见 <code>阿里百炼对接确认与落地方案.md</code>，
+      整合后的编码契约见 <b><code>图片本地化Agent_整合方案_百炼版.md</code></b>。</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">12</span>构建与依赖基线（JDK 21 · <code>pom.xml</code>）</h2>
+  <div class="card">
+    <div class="grid2">
+      <div>
+        <h3 style="margin:0 0 8px;font-size:14px">版本明细（2026-11-30 查证 Maven Central）</h3>
+        <table style="font-size:12.3px">
+          <tr><th>项</th><th>版本 / 值</th></tr>
+          <tr><td>JDK / compiler <code>release</code></td><td><b>21</b> + <code>-parameters</code></td></tr>
+          <tr><td><code>spring-boot-starter-parent</code></td><td><b>3.5.16</b></td></tr>
+          <tr><td><code>langchain4j-bom</code></td><td><b>1.24.1</b>（GA 最新）</td></tr>
+          <tr><td><code>langchain4j</code> / <code>langchain4j-open-ai</code></td><td>1.24.1（BOM 管）</td></tr>
+          <tr><td><code>jackson-databind</code> / <code>caffeine</code></td><td>2.21.4 / 3.2.4（Boot BOM 管）</td></tr>
+          <tr><td>Spring Framework / Tomcat Embed</td><td>6.2.19 / 10.1.55</td></tr>
+          <tr><td><code>maven-compiler-plugin</code></td><td>3.14.1（parent 管）</td></tr>
+        </table>
+      </div>
+      <div>
+        <h3 style="margin:0 0 8px;font-size:14px">真实编译验证 &amp; 1.x API 修正</h3>
+        <p style="font-size:12.8px;line-height:1.7;margin:0 0 8px">
+          <span class="tag t-green">BUILD SUCCESS</span>
+          <code>mvn -B -f pom.xml clean package -DskipTests</code>：JDK 21.0.13 / Maven 3.9.16，20 个源文件 / 53 个 class，<b>0 错误、0 deprecation 警告</b>。
+          <code>dependency:tree</code> 与 <code>javap</code> 已核对实际解析版本与 API 签名。</p>
+        <table style="font-size:12.3px">
+          <tr><th>0.3x 旧写法</th><th>1.24.1 实际</th></tr>
+          <tr><td><code>ChatLanguageModel</code></td><td><code>ChatModel</code>（旧类已移除）</td></tr>
+          <tr><td><code>.chatLanguageModel(m)</code></td><td><code>.chatModel(m)</code></td></tr>
+          <tr><td><code>ChatResponse</code> 旧包</td><td><code>.chat.response.ChatResponse</code></td></tr>
+          <tr><td><code>JsonNode.fields()</code></td><td><code>properties()</code>（2.21 过时）</td></tr>
+          <tr><td>误传 1.x 要改写 <code>responseFormat</code></td><td><b>不用改</b>，builder 仍支持</td></tr>
+        </table>
+      </div>
+    </div>
+    <p class="note"><b>风险</b>：Boot 3.5.16 是 3.5.x <b>最后一个 OSS 版本</b>，当前 GA 主线已是 4.2.0，留在 3.5 没有免费安全补丁；
+      暂不升 4.x 是因为源码用 Jackson 2 的 <code>ObjectMapper</code>，而 Boot 4 默认 Jackson 3（<code>tools.jackson.*</code>）。
+      上线前需落实商业支持或排期迁移。另外源码用 <code>java.awt</code> / <code>javax.imageio</code>，容器需设
+      <code>java.awt.headless=true</code>、jlink 镜像保留 <code>java.desktop</code>。详见整合方案 §3.6。</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">13</span>Agent 触发方式 &amp; 端到端验证案例（已实跑）</h2>
+  <div class="card">
+    <p style="font-size:13px;line-height:1.75;margin:0 0 12px">
+      <b>这个 Agent 不会自己醒来。</b>它是「被动触发 + 状态机推进」型，必须由外部事件把
+      <b>商品 JSON + 目标语种</b>递给 <code>ImageLocalizationOrchestrator.run(...)</code>，
+      VISION → GATE → TRANSLATE → RENDER → QC → PUBLISH 才会按固定顺序跑完。
+      本次补齐了启动类、双 profile 配置、触发门面与 HTTP 入口；之前只有 12 个核心类，编译能过但无法触发。
+    </p>
+    <div class="grid2">
+      <div>
+        <h3 style="margin:0 0 8px;font-size:14px">四种触发源 → 统一门面 LocalizationTrigger</h3>
+        <table style="font-size:12.3px">
+          <tr><th>触发方式</th><th>落点</th><th>状态</th></tr>
+          <tr><td>HTTP 异步（联调 / 补触发）</td><td><code>POST /api/v1/localization/tasks</code> → 202 + taskId</td><td><span class="tag t-green">已实现</span></td></tr>
+          <tr><td>MQ 消费者（生产主力）</td><td>msgId 天然做 <code>dedupKey</code>，调 <code>submit(...)</code></td><td>➕ 需补</td></tr>
+          <tr><td>定时批量（存量迁移）</td><td><code>@Scheduled</code> 分页扫 DB 提交</td><td>➕ 需补</td></tr>
+          <tr><td>内部直调（验证 / CI）</td><td><code>runSync()</code> / <code>runParsedSync()</code></td><td><span class="tag t-green">已实现</span></td></tr>
+        </table>
+      </div>
+      <div>
+        <h3 style="margin:0 0 8px;font-size:14px">零密钥启动 &amp; 触发</h3>
+<pre>mvn -DskipTests clean package
+java -Djava.awt.headless=true \
+  -jar target/iloc-image-0.1.0-SNAPSHOT.jar \
+  --spring.profiles.active=mock --server.port=18080
+
+./demo/run-cases.sh     # 一键跑 4 个场景
+curl -s localhost:18080/actuator/health
+curl -s -X POST \
+ '.../api/v1/localization/demo?case=ok'</pre>
+        <p class="note" style="margin-top:8px">切真百炼：<code>--spring.profiles.active=bailian</code> +
+          <code>ILOC_BAILIAN_API_KEY</code>；默认 mock 不需要 Key、不连外网、不连 OSS。</p>
+      </div>
+    </div>
+    <h3 style="margin:14px 0 8px;font-size:14px">四个场景实测结果（本机真实运行，非推演）</h3>
+    <table style="font-size:12.3px">
+      <tr><th>case</th><th>result.status</th><th>图片状态</th><th>模型调用 视觉/翻译/质检/决策</th><th>成品图</th><th>验证点</th></tr>
+      <tr><td><code>ok</code></td><td><b>DONE</b></td><td>5× REDRAWN</td><td><b>1 / 4 / 5 / 0</b></td><td>5</td><td>视觉 1 次跨 5 语种共享；zh-TW 走简→繁不调模型</td></tr>
+      <tr><td><code>skip</code></td><td>DONE</td><td>1× SKIPPED</td><td><b>1 / 0 / 0 / 0</b></td><td>0</td><td>动作① 判定无中文直接短路，零翻译零重绘</td></tr>
+      <tr><td><code>qc_fail</code></td><td>DONE_WITH_WARNINGS</td><td>5× NEEDS_REVIEW</td><td>1 / 4 / 10 / 10</td><td>5</td><td>质检失败 → Agent 决策 RETRY → 二次仍失败转人工</td></tr>
+      <tr><td><code>complex</code></td><td>DONE_WITH_WARNINGS</td><td>1× NEEDS_REVIEW</td><td>1 / 0 / 0 / 0</td><td>0</td><td>GATE 在翻译前拦截合规文字</td></tr>
+    </table>
+    <p class="note"><b>肉眼验收</b>：原图两处中文「限时直降 / 包邮」被完整擦除，
+      <code>en</code> = <i>Limited Time Deal / Free Shipping</i>、<code>ru</code> = <i>Скидка сегодня / Бесплатная доставка</i>、
+      <code>zh-TW</code> = <i>限時直降 / 免運</i>；无残留笔画、无溢出、无豆腐块，右侧商品主体未改。
+      异步口同一 <code>dedupKey</code> 重复提交返回同一 <code>taskId</code>，日志 <code>dedup hit (skip re-run)</code>。
+      <b>验证中修掉的真实问题</b>：并发 <code>ArrayList</code> 写 warning、离线入口与 SSRF 防护的平衡、
+      幂等缓存跨场景命中、LangChain4j 工具异常信息外泄风险。完整命令与验收清单见
+      <code>Agent触发与验证案例.md</code>；三种启动方式、自检、停止与故障排查见
+      <code>工程启动步骤.md</code>。</p>
+  </div>
+</section>
+
+<div class="foot">阿卖 · 整合基线 v1.2 · 编码以 <code>图片本地化Agent_整合方案_百炼版.md</code> + <code>pom.xml</code> 为准；
+  启动 / 停止 / 排障看 <code>工程启动步骤.md</code>；触发与验证看 <code>Agent触发与验证案例.md</code>；
+  <code>国际商品图片中文本地化Agent_概要设计.md</code>（架构）、<code>阿里百炼对接确认与落地方案.md</code>（查证）为参考</div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <!--
+    国际商品图片中文本地化 Agent（iloc）· 构建基线
+    JDK 21 / Spring Boot 3.5.16 / LangChain4j 1.24.1 / 阿里百炼 OpenAI 兼容模式
+
+    版本明细与选型理由见 docs/图片本地化Agent_整合方案_百炼版.md「构建与依赖基线（JDK 21）」。
+    项目名：iloc-image（2026-11-30 迁入 /Users/ethankane/workspace/iloc-image）。
+    Java 包名保留 com.acme.iloc，配置前缀 iloc.* 与数据契约均不变。
+
+    运行时注意：源码使用 java.awt / javax.imageio（java.desktop 模块），
+    容器需设置 java.awt.headless=true；jlink 精简镜像需显式加入 java.desktop 模块。
+  -->
+
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>3.5.16</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.acme</groupId>
+  <artifactId>iloc-image</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>iloc-image - image localization agent</name>
+  <description>Detect Chinese text in product images and redraw localized images via Alibaba Bailian Qwen-VL</description>
+
+  <properties>
+    <!-- JDK 21：源码已用 record / switch 箭头写法，无需启用预览特性 -->
+    <java.version>21</java.version>
+    <maven.compiler.release>21</maven.compiler.release>
+    <maven.compiler.source>21</maven.compiler.source>
+    <maven.compiler.target>21</maven.compiler.target>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+
+    <!-- LangChain4j 统一由 BOM 管版本，避免 core / open-ai / service 版本错配 -->
+    <langchain4j.version>1.24.1</langchain4j.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>dev.langchain4j</groupId>
+        <artifactId>langchain4j-bom</artifactId>
+        <version>${langchain4j.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <!-- Spring 容器 / Web 入口 / Jackson 2（源码用 com.fasterxml.jackson.databind.ObjectMapper） -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-web</artifactId>
+    </dependency>
+
+    <!-- 健康检查与 visloc_* 指标出口；不需要 HTTP 端点时可去掉 -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+
+    <!-- 为 @ConfigurationProperties 生成元数据；当前源码未使用，补配置类时生效 -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-configuration-processor</artifactId>
+      <optional>true</optional>
+    </dependency>
+
+    <!--
+      LangChain4j 核心：AiServices / @SystemMessage / @UserMessage / @V / @Tool / @P
+      以及 ChatLanguageModel、ChatResponse、ImageContent、TextContent、UserMessage、AiMessage。
+      必须显式声明：langchain4j-open-ai 只传递依赖 langchain4j-core，不含 AiServices。
+    -->
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j</artifactId>
+    </dependency>
+
+    <!--
+      百炼唯一稳妥的视觉路径：OpenAI 兼容模式 + OpenAiChatModel。
+      不要引入 langchain4j-community-dashscope 来扛 ImageContent（QwenChatModel 多模态无实证）。
+    -->
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j-open-ai</artifactId>
+    </dependency>
+
+    <!-- 显式声明，版本由 Spring Boot BOM 管理；切勿升到 Boot 4 默认的 Jackson 3（tools.jackson.*） -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+
+    <!--
+      L1/L2 缓存的生产实现。当前源码为 ConcurrentHashMap 示意，接入 Caffeine 时启用；
+      版本由 Spring Boot BOM 管理。
+    -->
+    <dependency>
+      <groupId>com.github.ben-manes.caffeine</groupId>
+      <artifactId>caffeine</artifactId>
+    </dependency>
+
+    <!-- 测试 -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+
+    <!--
+      按基础设施按需补充，坐标与版本不在此锁定：
+        com.aliyun.oss:aliyun-sdk-oss        OSS 版 ImageStore
+        io.minio:minio                        自建对象存储
+        org.springframework.boot:spring-boot-starter-data-jpa + com.mysql:mysql-connector-j
+        org.springframework.boot:spring-boot-starter-amqp / spring-kafka
+        io.micrometer:micrometer-registry-prometheus   指标导出
+    -->
+  </dependencies>
+
+  <build>
+    <plugins>
+      <!-- 显式锁定 release=21，避免父 POM 或 IDE 覆盖成 17 -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <configuration>
+          <release>${java.version}</release>
+          <compilerArgs>
+            <arg>-parameters</arg>
+          </compilerArgs>
+        </configuration>
+      </plugin>
+
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+</project>

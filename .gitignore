@@ -1,0 +1,18 @@
+## CUSTOM ##
+application-bailian.yml
+
+# Maven 构建产物（可重建）
+target/
+
+# 本地验证案例产物（demo/run-cases.sh 生成）
+out/
+
+# IDE / 系统
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# 日志 / 临时
+*.log
+*.tmp

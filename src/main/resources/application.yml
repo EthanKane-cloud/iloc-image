@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: iloc-image-worker
+  # 默认零密钥 mock；切真百炼：ILOC_PROFILE=bailian 或 --spring.profiles.active=bailian
+  profiles:
+    active: ${ILOC_PROFILE:bailian}
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      indent-output: true
+
+server:
+  port: ${ILOC_PORT:18080}
+
+# 原数据解析层的 SSRF 白名单：只允许从这些 host 拉图，且强制 https、禁重定向
+iloc:
+  # allowed-hosts: ${ILOC_ALLOWED_HOSTS:cdn.example.com}
+  allowed-hosts: ${ILOC_ALLOWED_HOSTS:img.shetu66.com}
+  demo:
+    out-dir: ${ILOC_DEMO_OUT_DIR:out}
+  # 非 mock profile 的成品发布：写到工程 out/ 下，urlFor 返回 file:// 绝对路径。
+  # 生产换 OSS/S3 版 ImageStore，或把 local-enabled 置 false（回退到占位 CDN 地址）。
+  publish:
+    out-dir: ${ILOC_PUBLISH_OUT_DIR:out}
+    local-enabled: ${ILOC_PUBLISH_LOCAL_ENABLED:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    com.acme.iloc: INFO
